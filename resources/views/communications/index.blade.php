@@ -13,6 +13,7 @@
 <span class="pill">WhatsApp &middot; Fillable PDF</span>
 </div>
 
+<div class="tool-grid">
 <section class="tool-card">
 <div class="tool-card-head">
 <div class="tool-card-title">
@@ -93,7 +94,7 @@
 </div>
 </section>
 
-<section class="tool-card" style="margin-top:18px">
+<section class="tool-card">
 <div class="tool-card-head">
 <div class="tool-card-title">
 <div class="tool-card-ico tone-blue">
@@ -110,6 +111,7 @@
 <div class="checklist-preview-box" id="clPreviewBox"></div>
 </div>
 </section>
+</div>
 @endsection
 
 @push('scripts')
