@@ -74,13 +74,13 @@ $offset = 0;
 <div class="kpi-label">Open Leads</div>
 <div class="kpi-val-row">
 <span class="kpi-val">{{ $openLeads }}</span>
-<span class="kpi-badge up">{{ $dueLeadsCount }} due</span>
+<span class="kpi-badge warn">{{ $dueLeadsCount }} due</span>
 </div>
 </div>
 <svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef8b2c" stop-opacity="0.22"/><stop offset="100%" stop-color="#ef8b2c" stop-opacity="0.06"/></linearGradient></defs>
-<path d="M0 32 Q 65 8 135 24 T 240 12 T 300 18 L 300 44 L 0 44 Z" fill="url(#wOrange)"/>
-<path d="M0 32 Q 65 8 135 24 T 240 12 T 300 18" fill="none" stroke="#f5b87c" stroke-width="1.5"/>
+<defs><linearGradient id="wOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef8b2c" stop-opacity="0.20"/><stop offset="100%" stop-color="#ef8b2c" stop-opacity="0.03"/></linearGradient></defs>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wOrange)"/>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#f7be86" stroke-width="1.5"/>
 </svg>
 </div>
 
@@ -96,9 +96,9 @@ $offset = 0;
 </div>
 </div>
 <svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.20"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.05"/></linearGradient></defs>
-<path d="M0 30 Q 75 14 145 26 T 250 10 T 300 20 L 300 44 L 0 44 Z" fill="url(#wBlue)"/>
-<path d="M0 30 Q 75 14 145 26 T 250 10 T 300 20" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
+<defs><linearGradient id="wBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.18"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.03"/></linearGradient></defs>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wBlue)"/>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
 </svg>
 </div>
 
@@ -110,13 +110,13 @@ $offset = 0;
 <div class="kpi-label">Bookings</div>
 <div class="kpi-val-row">
 <span class="kpi-val">{{ $bookingsCount }}</span>
-<span class="kpi-badge up">{{ $packagesCount }} pkgs</span>
+<span class="kpi-badge purple">{{ $packagesCount }} pkgs</span>
 </div>
 </div>
 <svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.20"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.05"/></linearGradient></defs>
-<path d="M0 28 Q 70 10 150 25 T 255 10 T 300 18 L 300 44 L 0 44 Z" fill="url(#wPurple)"/>
-<path d="M0 28 Q 70 10 150 25 T 255 10 T 300 18" fill="none" stroke="#c4b5fd" stroke-width="1.5"/>
+<defs><linearGradient id="wPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.18"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.03"/></linearGradient></defs>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wPurple)"/>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#c4b5fd" stroke-width="1.5"/>
 </svg>
 </div>
 
@@ -131,9 +131,9 @@ $offset = 0;
 </div>
 </div>
 <svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16a34a" stop-opacity="0.20"/><stop offset="100%" stop-color="#16a34a" stop-opacity="0.05"/></linearGradient></defs>
-<path d="M0 32 Q 80 12 155 24 T 260 8 T 300 16 L 300 44 L 0 44 Z" fill="url(#wGreen)"/>
-<path d="M0 32 Q 80 12 155 24 T 260 8 T 300 16" fill="none" stroke="#86efac" stroke-width="1.5"/>
+<defs><linearGradient id="wGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16a34a" stop-opacity="0.18"/><stop offset="100%" stop-color="#16a34a" stop-opacity="0.03"/></linearGradient></defs>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wGreen)"/>
+<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#86efac" stroke-width="1.5"/>
 </svg>
 </div>
 </div>
