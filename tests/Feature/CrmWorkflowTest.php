@@ -1,0 +1,238 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Booking;
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\Lead;
+use App\Models\User;
+use App\Models\Vendor;
+use App\Support\CrmFormat;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CrmWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::factory()->create(['role' => 'admin']);
+    }
+
+    public function test_login_and_all_crm_pages_render(): void
+    {
+        $this->get('/login')->assertOk()->assertSee('CRM 7 Sign in');
+
+        $this->post('/login', [
+            'email' => $this->user->email,
+            'password' => 'password',
+        ])->assertRedirect('/dashboard');
+
+        $routes = [
+            '/dashboard',
+            '/leads',
+            '/customers',
+            '/bookings',
+            '/payments',
+            '/customer-checklist',
+            '/communications',
+            '/invoices',
+            '/packages',
+            '/vendors',
+            '/vendor-transactions',
+            '/vendor-payments',
+            '/expenses',
+            '/customer-ledger',
+            '/vendor-ledger',
+            '/accounts-ledger',
+            '/outstanding',
+            '/income-expense',
+            '/settings',
+        ];
+
+        foreach ($routes as $uri) {
+            $this->actingAs($this->user)->get($uri)->assertOk();
+        }
+    }
+
+    public function test_lead_crud_export_print_and_convert(): void
+    {
+        $this->actingAs($this->user)->post('/leads', [
+            'customer_name' => 'Rahul Sharma',
+            'phone' => '9876543210',
+            'email' => 'rahul@example.com',
+            'city' => 'Nashik',
+            'destination' => 'Dubai Tour',
+            'travel_date' => '2026-12-25',
+            'passenger_count' => 4,
+            'estimated_value' => 120000,
+            'status' => 'New',
+            'priority' => 'Hot',
+        ])->assertRedirect('/leads');
+
+        $lead = Lead::firstOrFail();
+        $this->assertEquals('Rahul Sharma', $lead->customer_name);
+
+        $this->actingAs($this->user)->get('/leads/export')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=utf-8');
+
+        $this->actingAs($this->user)->get('/leads/print')->assertOk()->assertSee('Rahul Sharma');
+
+        $this->actingAs($this->user)->post("/leads/{$lead->id}/convert")
+            ->assertRedirect('/leads');
+
+        $lead->refresh();
+        $this->assertEquals('Converted', $lead->status);
+        $this->assertNotNull($lead->converted_customer_id);
+        $this->assertNotNull($lead->converted_booking_id);
+
+        $customer = Customer::findOrFail($lead->converted_customer_id);
+        $booking = Booking::findOrFail($lead->converted_booking_id);
+        $this->assertEquals('Rahul Sharma', $customer->full_name);
+        $this->assertEquals(120000.0, $booking->final_amount);
+    }
+
+    public function test_booking_payment_invoice_ledger_and_settings_flow(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Priya Patil',
+            'phone' => '9960000083',
+            'email' => 'priya@example.com',
+            'city' => 'Nashik',
+        ]);
+
+        $this->actingAs($this->user)->post('/bookings', [
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-101',
+            'booking_date' => '2026-12-10',
+            'passenger_count' => 2,
+            'package_description' => 'Kerala 5N/6D',
+            'total_amount' => 50000,
+            'discount' => 5000,
+            'booking_status' => 'Confirmed',
+        ])->assertRedirect('/bookings');
+
+        $booking = Booking::firstOrFail();
+        $this->assertEquals(45000.0, $booking->final_amount);
+        $this->assertEquals(45000.0, $booking->balance_amount);
+
+        $this->actingAs($this->user)->post('/payments', [
+            'booking_id' => $booking->id,
+            'payment_date' => '2026-12-12',
+            'amount' => 15000,
+            'payment_method' => 'UPI',
+            'transaction_reference' => 'UPI-991',
+        ])->assertRedirect('/payments');
+
+        $booking->refresh();
+        $this->assertEquals(15000.0, $booking->amount_received);
+        $this->assertEquals(30000.0, $booking->balance_amount);
+
+        $this->actingAs($this->user)->post('/invoices', [
+            'invoice_number' => 'INV-2026-001',
+            'booking_id' => $booking->id,
+            'invoice_date' => '2026-12-12',
+            'due_date' => '2026-12-20',
+            'items' => [
+                ['description' => 'Kerala Tour Package', 'qty' => 2, 'rate' => 25000, 'remarks' => 'Deluxe'],
+            ],
+            'discount' => 5000,
+            'payment_mode' => 'RTGS / NEFT / UPI',
+            'transaction_reference' => 'UPI-991',
+            'additional_notes' => 'Advance received',
+        ])->assertRedirect('/invoices');
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertEquals(45000.0, $invoice->invoice_amount);
+        $this->assertStringStartsWith('PHINV1:', $invoice->description);
+        $this->assertStringStartsWith('PHMETA1:', $invoice->notes);
+
+        $this->actingAs($this->user)->get("/invoices/{$invoice->id}/print")
+            ->assertOk()
+            ->assertSee('INV-2026-001')
+            ->assertSee('BANDHAN BANK')
+            ->assertSee('Forty Five Thousand Rupees Only');
+
+        $vendor = Vendor::create(['vendor_name' => 'Taj Travels', 'phone' => '8669992866']);
+
+        $this->actingAs($this->user)->post('/vendor-transactions', [
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking->id,
+            'transaction_type' => 'Purchase / Package Cost',
+            'transaction_date' => '2026-12-11',
+            'amount' => 30000,
+            'reference' => 'BILL-1',
+        ])->assertRedirect('/vendor-transactions');
+
+        $this->actingAs($this->user)->post('/vendor-transactions', [
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking->id,
+            'transaction_type' => 'Payment to Vendor',
+            'transaction_date' => '2026-12-13',
+            'amount' => 10000,
+            'payment_method' => 'Bank Transfer',
+            'reference' => 'NEFT-2',
+            '_redirect' => '/vendor-payments',
+        ])->assertRedirect('/vendor-payments');
+
+        $this->actingAs($this->user)->post('/expenses', [
+            'expense_date' => '2026-12-14',
+            'category' => 'Office',
+            'description' => 'Internet Bill',
+            'amount' => 1200,
+            'payment_method' => 'UPI',
+        ])->assertRedirect('/expenses');
+
+        $this->actingAs($this->user)->get("/customer-ledger?customer={$customer->id}")
+            ->assertOk()
+            ->assertSee('Priya Patil')
+            ->assertSee('₹30,000.00');
+
+        $this->actingAs($this->user)->get("/customer-ledger/print?customer={$customer->id}")
+            ->assertOk()
+            ->assertSee('PULLANI HOLIDAYS — CUSTOMER LEDGER');
+
+        $this->actingAs($this->user)->get("/vendor-ledger?vendor={$vendor->id}")
+            ->assertOk()
+            ->assertSee('Taj Travels')
+            ->assertSee('₹20,000.00');
+
+        $this->actingAs($this->user)->get('/vendor-ledger/print?vendor='.$vendor->id)->assertOk();
+        $this->actingAs($this->user)->get('/accounts-ledger/print')->assertOk();
+        $this->actingAs($this->user)->get('/outstanding/print?kind=customer')->assertOk();
+        $this->actingAs($this->user)->get('/outstanding/print?kind=vendor')->assertOk();
+        $this->actingAs($this->user)->get('/income-expense/print')->assertOk();
+
+        $this->actingAs($this->user)->post('/settings', [
+            'gst_enabled' => '1',
+            'seller_gstin' => '27ABCDE1234F1Z5',
+            'seller_state' => 'Maharashtra',
+            'seller_state_code' => '27',
+        ])->assertRedirect('/settings');
+
+        $this->actingAs($this->user)->get('/settings')
+            ->assertOk()
+            ->assertSee('GST Invoicing: Enabled');
+
+        $this->actingAs($this->user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Booking Trend')
+            ->assertSee('Bookings by Status');
+
+        $this->actingAs($this->user)->get('/search?q=Priya')
+            ->assertOk()
+            ->assertJsonFragment(['title' => 'Priya Patil']);
+    }
+
+    public function test_indian_currency_and_words_formatting(): void
+    {
+        $this->assertEquals('₹1,23,456.00', CrmFormat::money(123456));
+        $this->assertEquals('One Lakh Twenty Three Thousand Four Hundred Fifty Six Rupees Only', CrmFormat::amountInWords(123456));
+    }
+}

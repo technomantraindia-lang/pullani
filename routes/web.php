@@ -1,0 +1,69 @@
+<?php
+
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CommunicationController;
+use App\Http\Controllers\CustomerChecklistController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\VendorController;
+use App\Http\Controllers\VendorTransactionController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
+
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/search', [DashboardController::class, 'search'])->name('global.search');
+
+    Route::get('/leads/export', [LeadController::class, 'export'])->name('leads.export');
+    Route::get('/leads/print', [LeadController::class, 'print'])->name('leads.print');
+    Route::post('/leads/{lead}/convert', [LeadController::class, 'convert'])->name('leads.convert');
+    Route::resource('leads', LeadController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('packages', PackageController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('bookings', BookingController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('payments', PaymentController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('vendors', VendorController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('/vendor-payments', [VendorTransactionController::class, 'paymentsIndex'])->name('vendor-payments.index');
+    Route::resource('vendor-transactions', VendorTransactionController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('expenses', ExpenseController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+    Route::resource('invoices', InvoiceController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('/customer-checklist', [CustomerChecklistController::class, 'index'])->name('customer-checklist.index');
+    Route::get('/communications', [CommunicationController::class, 'index'])->name('communications.index');
+
+    Route::get('/customer-ledger', [LedgerController::class, 'customerLedger'])->name('customer-ledger.index');
+    Route::get('/customer-ledger/print', [LedgerController::class, 'printCustomerLedger'])->name('customer-ledger.print');
+
+    Route::get('/vendor-ledger', [LedgerController::class, 'vendorLedger'])->name('vendor-ledger.index');
+    Route::get('/vendor-ledger/print', [LedgerController::class, 'printVendorLedger'])->name('vendor-ledger.print');
+
+    Route::get('/accounts-ledger', [LedgerController::class, 'accountsLedger'])->name('accounts-ledger.index');
+    Route::get('/accounts-ledger/print', [LedgerController::class, 'printAccountsLedger'])->name('accounts-ledger.print');
+
+    Route::get('/outstanding', [LedgerController::class, 'outstanding'])->name('outstanding.index');
+    Route::get('/outstanding/print', [LedgerController::class, 'printOutstanding'])->name('outstanding.print');
+
+    Route::get('/income-expense', [LedgerController::class, 'incomeExpense'])->name('income-expense.index');
+    Route::get('/income-expense/print', [LedgerController::class, 'printIncomeExpense'])->name('income-expense.print');
+
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+});

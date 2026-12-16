@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Booking;
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Models\Vendor;
+use App\Models\VendorTransaction;
+use Carbon\Carbon;
+
+class CrmFormat
+{
+    public static function money(float|int|string|null $amount): string
+    {
+        $val = (float) ($amount ?? 0);
+        $sign = $val < 0 ? '-' : '';
+        $abs = abs($val);
+        $formatted = number_format($abs, 2, '.', '');
+        [$intPart, $decPart] = explode('.', $formatted);
+
+        if (strlen($intPart) > 3) {
+            $lastThree = substr($intPart, -3);
+            $rest = substr($intPart, 0, -3);
+            $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest);
+            $intPart = $rest.','.$lastThree;
+        }
+
+        return $sign.'₹'.$intPart.'.'.$decPart;
+    }
+
+    public static function fmtDate(?string $date): string
+    {
+        if (! $date) {
+            return '—';
+        }
+
+        try {
+            return Carbon::parse($date)->format('j/n/Y');
+        } catch (\Throwable) {
+            return $date;
+        }
+    }
+
+    public static function amountInWords(float|int|string|null $amount): string
+    {
+        $n = (int) round((float) ($amount ?? 0));
+        if ($n === 0) {
+            return 'Zero Rupees Only';
+        }
+
+        $one = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+        $ten = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+        $under1000 = static function (int $x) use ($one, $ten): string {
+            $s = '';
+            if ($x >= 100) {
+                $s .= $one[(int) floor($x / 100)].' Hundred';
+                $x %= 100;
+                if ($x > 0) {
+                    $s .= ' ';
+                }
+            }
+            if ($x >= 20) {
+                $s .= $ten[(int) floor($x / 10)];
+                if ($x % 10 > 0) {
+                    $s .= ' '.$one[$x % 10];
+                }
+            } elseif ($x > 0) {
+                $s .= $one[$x];
+            }
+
+            return $s;
+        };
+
+        $parts = [];
+        foreach ([[10000000, 'Crore'], [100000, 'Lakh'], [1000, 'Thousand'], [1, '']] as [$v, $label]) {
+            $q = (int) floor($n / $v);
+            if ($q > 0) {
+                $parts[] = $under1000($q).($label !== '' ? ' '.$label : '');
+                $n %= $v;
+            }
+        }
+
+        return implode(' ', $parts).' Rupees Only';
+    }
+
+    public static function normalizedPhone(?string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', (string) ($phone ?? ''));
+        if (strlen($digits) === 10) {
+            return '91'.$digits;
+        }
+
+        return $digits;
+    }
+
+    public static function whatsappUrl(?string $phone, string $message): ?string
+    {
+        $normalized = self::normalizedPhone($phone);
+        if ($normalized === '') {
+            return null;
+        }
+
+        return 'https://wa.me/'.$normalized.'?text='.rawurlencode($message);
+    }
+
+    public static function parseInvoiceDescription(?string $description): array
+    {
+        $raw = (string) ($description ?? '');
+        if (str_starts_with($raw, 'PHINV1:')) {
+            $decoded = json_decode(substr($raw, 7), true);
+            if (is_array($decoded)) {
+                return $decoded + ['items' => [], 'discount' => 0];
+            }
+        }
+
+        return ['items' => [], 'discount' => 0];
+    }
+
+    public static function parseInvoiceNotes(?string $notes): array
+    {
+        $raw = (string) ($notes ?? '');
+        if (str_starts_with($raw, 'PHMETA1:')) {
+            $decoded = json_decode(substr($raw, 8), true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return [];
+    }
+
+    public static function bookingMessage(string $type, Customer $customer, ?Booking $booking): string
+    {
+        $total = (float) ($booking?->final_amount ?? $booking?->total_amount ?? 0);
+        $received = $booking ? (float) $booking->payments()->sum('amount') : 0.0;
+        $balance = max(0, $total - $received);
+        $latest = $booking ? $booking->payments()->orderByDesc('payment_date')->first() : null;
+        $ref = $booking ? $booking->referenceLabel() : '—';
+        $destination = $booking?->package_description ?: 'your holiday';
+        $start = $booking?->travel_start_date;
+        $end = $booking?->travel_end_date;
+
+        return match ($type) {
+            'booking_confirmation' => "Dear {$customer->full_name},\n\nGreetings from Pullani Holidays! Your booking {$ref} for {$destination} is recorded. Travel dates: ".($start ?: 'To be confirmed').' to '.($end ?: 'To be confirmed').'. Booking value: '.self::money($total).". We look forward to planning a wonderful holiday for you.\n\nTHINK 5 STAR THINK PULLANI HOLIDAYS",
+            'payment_received' => "Dear {$customer->full_name},\n\nThank you. We confirm receipt of ".self::money($latest?->amount ?? 0).' on '.($latest?->payment_date ?: now()->toDateString())." towards booking {$ref}. Total booking value: ".self::money($total).'. Total received: '.self::money($received).'. Balance payable: '.self::money($balance).".\n\nThank you for choosing Pullani Holidays.",
+            'balance_due' => "Dear {$customer->full_name},\n\nA friendly reminder for booking {$ref} ({$destination}). Booking value: ".self::money($total).'. Amount received: '.self::money($received).'. Balance payable: '.self::money($balance).". Kindly arrange the balance by the agreed due date. Please contact us if you need assistance.\n\nRegards, Pullani Holidays",
+            'documents' => "Dear {$customer->full_name},\n\nYour travel documents for booking {$ref} are ready. Please review the attached documents carefully and keep a copy accessible during your journey. Thank you for choosing Pullani Holidays.",
+            'departure' => "Dear {$customer->full_name},\n\nYour holiday is approaching! Booking reference: {$ref}. Destination: {$destination}. Travel dates: ".($start ?: 'TBC').' to '.($end ?: 'TBC').". Please review your travel documents, check-in requirements and baggage allowance before departure. Wishing you a wonderful journey!\n\nPullani Holidays",
+            default => "Dear {$customer->full_name},\n\nThis is an update regarding your Pullani Holidays booking {$ref}. Current tour details: {$destination}. Travel dates: ".($start ?: 'TBC').' to '.($end ?: 'TBC').'. Please contact us if you have any questions.',
+        };
+    }
+
+    public static function customerWhatsappText(Customer $customer): string
+    {
+        return "Dear {$customer->full_name},\n\nGreetings from Pullani Holidays! How may we assist you with your holiday plans?\n\nTHINK 5 STAR THINK PULLANI HOLIDAYS";
+    }
+
+    public static function paymentWhatsappText(Payment $payment): string
+    {
+        $booking = $payment->booking;
+        $customer = $payment->customer ?? $booking?->customer;
+        $total = (float) ($booking?->final_amount ?? $booking?->total_amount ?? 0);
+        $received = $booking ? (float) $booking->payments()->sum('amount') : (float) $payment->amount;
+        $balance = max(0, $total - $received);
+        $ref = $booking ? $booking->referenceLabel() : '—';
+
+        return "Dear {$customer?->full_name},\n\nThank you. We confirm receipt of ".self::money($payment->amount).' on '.($payment->payment_date ?: now()->toDateString()).' via '.($payment->payment_method ?: 'the selected payment method')." towards booking {$ref}.\nBooking value: ".self::money($total)."\nTotal received: ".self::money($received)."\nBalance payable: ".self::money($balance)."\n\nThank you for choosing Pullani Holidays.";
+    }
+
+    public static function invoiceWhatsappText(Invoice $invoice): string
+    {
+        $booking = $invoice->booking;
+        $customer = $invoice->customer ?? $booking?->customer;
+        $refLine = $booking ? 'Booking reference: '.$booking->referenceLabel()."\n" : '';
+        $dueLine = $invoice->due_date ? 'Due date: '.$invoice->due_date."\n" : '';
+
+        return "Dear {$customer?->full_name},\n\nYour Pullani Holidays invoice is ready.\nInvoice number: ".($invoice->invoice_number ?: '—')."\nInvoice date: ".($invoice->invoice_date ?: '—')."\n{$refLine}Invoice amount: ".self::money($invoice->invoice_amount)."\n{$dueLine}\nThank you for choosing Pullani Holidays.\nTHINK 5 STAR THINK PULLANI HOLIDAYS";
+    }
+
+    public static function vendorPaymentWhatsappText(VendorTransaction $tx): string
+    {
+        $vendor = $tx->vendor;
+        $booking = $tx->booking;
+        $bookingLine = $booking ? 'Related booking: '.$booking->referenceLabel()."\n" : '';
+
+        return "Dear {$vendor?->vendor_name},\n\nThis is to confirm a payment made by Pullani Holidays.\nPayment date: ".($tx->transaction_date ?: '—')."\nAmount paid: ".self::money($tx->amount)."\nPayment mode: ".($tx->payment_method ?: '—')."\nReference: ".($tx->reference ?: '—')."\n{$bookingLine}Description: ".($tx->description ?: 'Vendor payment')."\n\nRegards, Pullani Holidays";
+    }
+}
