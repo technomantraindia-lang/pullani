@@ -201,6 +201,18 @@ aside::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16)}
 .login h1{margin:14px 0 6px;font-size:27px;font-weight:800;color:#0f2540;letter-spacing:-.02em}
 .login-sub{margin:0 0 22px;font-size:13.5px;color:#64748b;line-height:1.45}
 .login .field{margin:11px 0}
+.input-ico-wrap{position:relative;display:flex;align-items:center;width:100%}
+.input-ico-wrap svg.lead-ico{
+  position:absolute;
+  left:14px;
+  top:50%;
+  transform:translateY(-50%);
+  width:16px;
+  height:16px;
+  color:#64748b;
+  pointer-events:none;
+  z-index:2;
+}
 .field .input-ico-wrap input{
   padding-left:42px;
   height:45px;
@@ -227,6 +239,8 @@ aside::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16)}
 .pw-toggle{
   position:absolute;
   right:8px;
+  top:50%;
+  transform:translateY(-50%);
   width:30px;
   height:30px;
   border:0;
