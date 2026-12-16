@@ -80,7 +80,7 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 
 <div class="field" style="margin-bottom:0">
 <label>Message</label>
-<textarea id="cm_message" rows="8" oninput="window.syncMessagePreview()" placeholder="Select a customer above to generate a branded Pullani Holidays update…"></textarea>
+<textarea id="cm_message" rows="8" placeholder="Select a customer above to generate a branded Pullani Holidays update…"></textarea>
 </div>
 <div id="cm_msg"></div>
 </div>
@@ -99,27 +99,27 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 <div class="tool-card-head">
 <div class="tool-card-title">
 <div class="tool-card-ico tone-green">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
 </div>
 <div>
-<h3>Customer &amp; WhatsApp preview</h3>
-<small>Live account balance &amp; message bubble</small>
+<h3>How customer messaging works</h3>
+<small>Quick guide for WhatsApp, SMS &amp; Email</small>
 </div>
 </div>
-<button type="button" class="btn secondary small" onclick="window.copyCustomerMessage()">Copy Message</button>
-</div>
-
-<div class="tool-card-body" style="display:flex;flex-direction:column;gap:14px">
-<div class="preview-box" id="cmSummaryBox" style="margin:0">
-<div class="muted">Select a customer &amp; booking to view contact details, booking value, received amount, and pending balance.</div>
 </div>
 
-<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:14px 16px;flex:1">
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-<span style="font-size:11.5px;font-weight:700;color:#15803d;letter-spacing:.4px;text-transform:uppercase">WhatsApp Bubble Preview</span>
-<span class="muted" id="cmPreviewRecipient" style="font-size:11.5px">No recipient</span>
+<div class="tool-card-body">
+<div class="channel-card">
+<div class="channel-ico tone-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+<div><b>WhatsApp</b><span>Opens WhatsApp with the customer's number and prepared message. Quick WhatsApp buttons are also available on each customer, booking, payment and invoice row.</span></div>
 </div>
-<div id="cmBubblePreview" style="font-size:13px;line-height:1.55;color:#1e293b;white-space:pre-wrap;word-break:break-word">Select a customer above to preview the message exactly as it will appear in WhatsApp.</div>
+<div class="channel-card">
+<div class="channel-ico tone-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+<div><b>SMS</b><span>Opens the phone's messaging app with the message prefilled.</span></div>
+</div>
+<div class="channel-card" style="margin-bottom:0">
+<div class="channel-ico tone-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg></div>
+<div><b>Email</b><span>Opens the customer's email app with a prepared subject and message.</span></div>
 </div>
 </div>
 </section>
@@ -297,45 +297,6 @@ window.refreshCustomerMessage = () => {
   const c = CM_CUSTOMERS.find(x => x.id === $('cm_customer')?.value);
   const b = CM_BOOKINGS.find(x => x.id === $('cm_booking')?.value);
   if (c) $('cm_message').value = messageFor($('cm_type').value, c, b);
-  window.syncMessagePreview();
-};
-
-window.syncMessagePreview = () => {
-  const c = CM_CUSTOMERS.find(x => x.id === $('cm_customer')?.value);
-  const b = CM_BOOKINGS.find(x => x.id === $('cm_booking')?.value);
-  const msg = ($('cm_message')?.value || '').trim();
-  const sumBox = $('cmSummaryBox');
-  const recEl = $('cmPreviewRecipient');
-  const bubEl = $('cmBubblePreview');
-
-  if (sumBox) {
-    if (!c) {
-      sumBox.innerHTML = '<div class="muted">Select a customer &amp; booking to view contact details, booking value, received amount, and pending balance.</div>';
-    } else {
-      const total = Number(b?.final_amount ?? b?.total_amount ?? 0);
-      const received = b ? CM_PAYMENTS.filter(p => p.booking_id === b.id).reduce((s, p) => s + Number(p.amount || 0), 0) : 0;
-      const balance = Math.max(0, total - received);
-      sumBox.innerHTML = `
-        <div><b>Customer:</b> ${esc(c.full_name)} ${c.phone ? '(' + esc(c.phone) + ')' : ''}</div>
-        <div><b>Email:</b> ${esc(c.email || '—')}</div>
-        ${b ? `<div><b>Booking:</b> ${esc(b.ref)} &middot; ${esc(b.package_description || 'Travel booking')}</div>
-        <div><b>Value:</b> ${money(total)} &nbsp;|&nbsp; <b>Paid:</b> <span style="color:#15803d">${money(received)}</span> &nbsp;|&nbsp; <b>Due:</b> <span style="color:${balance > 0 ? '#dc2626' : '#15803d'}">${money(balance)}</span></div>` : '<div class="muted">No specific booking selected</div>'}
-      `;
-    }
-  }
-  if (recEl) recEl.textContent = c ? `${c.full_name}${c.phone ? ' · ' + c.phone : ''}` : 'No recipient';
-  if (bubEl) bubEl.textContent = msg || 'Select a customer above to preview the message exactly as it will appear in WhatsApp.';
-};
-
-window.copyCustomerMessage = async () => {
-  const text = ($('cm_message')?.value || '').trim();
-  if (!text) return cmMsg('Generate or enter a message first.');
-  try {
-    await navigator.clipboard.writeText(text);
-    cmMsg('Message copied to clipboard.', 'ok');
-  } catch (_) {
-    cmMsg('Could not copy automatically — please copy from the text box.');
-  }
 };
 
 function selectedCommunication() {
