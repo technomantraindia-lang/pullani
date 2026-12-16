@@ -58,7 +58,7 @@ class LeadController extends Controller
     public function updateStatus(Request $request, Lead $lead): RedirectResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:New,Contacted,Interested,Quotation Sent,Follow-up,Converted,Lost'],
+            'status' => ['required', 'in:New,Contacted,Interested,Quotation Sent,Follow-up,Lost'],
         ]);
 
         $lead->update(['status' => $validated['status']]);
