@@ -64,7 +64,7 @@ $offset = 0;
 </div>
 </section>
 
-<!-- 4 Wave KPI Stat Cards -->
+<!-- 4 KPI Stat Cards -->
 <div class="kpi-row">
 <div class="kpi-card kpi-orange">
 <div class="kpi-circle">
@@ -77,11 +77,6 @@ $offset = 0;
 <span class="kpi-badge warn">{{ $dueLeadsCount }} due</span>
 </div>
 </div>
-<svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef8b2c" stop-opacity="0.20"/><stop offset="100%" stop-color="#ef8b2c" stop-opacity="0.03"/></linearGradient></defs>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wOrange)"/>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#f7be86" stroke-width="1.5"/>
-</svg>
 </div>
 
 <div class="kpi-card kpi-blue">
@@ -95,11 +90,6 @@ $offset = 0;
 <span class="kpi-badge up">Active</span>
 </div>
 </div>
-<svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.18"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.03"/></linearGradient></defs>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wBlue)"/>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
-</svg>
 </div>
 
 <div class="kpi-card kpi-purple">
@@ -113,11 +103,6 @@ $offset = 0;
 <span class="kpi-badge purple">{{ $packagesCount }} pkgs</span>
 </div>
 </div>
-<svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.18"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.03"/></linearGradient></defs>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wPurple)"/>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#c4b5fd" stroke-width="1.5"/>
-</svg>
 </div>
 
 <div class="kpi-card kpi-green">
@@ -130,11 +115,6 @@ $offset = 0;
 <span class="kpi-val">{{ CrmFormat::money($bookingValue) }}</span>
 </div>
 </div>
-<svg class="kpi-wave" viewBox="0 0 300 44" preserveAspectRatio="none">
-<defs><linearGradient id="wGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16a34a" stop-opacity="0.18"/><stop offset="100%" stop-color="#16a34a" stop-opacity="0.03"/></linearGradient></defs>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12 L300,44 L0,44 Z" fill="url(#wGreen)"/>
-<path d="M0,34 C75,38 145,20 215,24 C255,26 280,14 300,12" fill="none" stroke="#86efac" stroke-width="1.5"/>
-</svg>
 </div>
 </div>
 
