@@ -174,57 +174,193 @@ window.generateCustomerChecklistPDF = async () => {
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
     const form = pdf.getForm();
-    const navy = rgb(0.08, 0.16, 0.25), orange = rgb(0.94, 0.48, 0.13), grey = rgb(0.36, 0.41, 0.47);
-    let y = 800;
-    const txt = (t, x, yy, size = 10, f = font, color = navy) => page.drawText(String(t || ''), { x, y: yy, size, font: f, color });
 
-    page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) });
-    page.drawRectangle({ x: 0, y: 770, width: 595.28, height: 71.89, color: navy });
-    txt('PULLANI HOLIDAYS', 38, 808, 21, bold, rgb(1, 1, 1));
-    txt('WE PLAN. YOU EXPLORE. YOU MAKE MEMORIES.', 39, 789, 8, font, rgb(1, 0.78, 0.55));
-    txt('CUSTOMER TRAVEL CHECKLIST', 38, 742, 17, bold, orange);
-    txt('Your journey, thoughtfully prepared.', 38, 724, 9, font, grey);
+    const navy = rgb(0.05, 0.17, 0.27);
+    const orange = rgb(0.94, 0.55, 0.17);
+    const slate = rgb(0.12, 0.16, 0.23);
+    const grey = rgb(0.39, 0.45, 0.54);
+    const lineClr = rgb(0.84, 0.88, 0.92);
+    const softBg = rgb(0.97, 0.98, 0.99);
+    const zebraBg = rgb(0.985, 0.99, 0.996);
+    const white = rgb(1, 1, 1);
 
-    page.drawRectangle({ x: 35, y: 650, width: 525, height: 56, color: rgb(0.96, 0.97, 0.98), borderColor: rgb(0.88, 0.9, 0.93), borderWidth: 0.7 });
-    txt('CUSTOMER', 47, 689, 7, bold, grey); txt(c.full_name, 47, 674, 11, bold);
-    txt('BOOKING REFERENCE', 300, 689, 7, bold, grey); txt(b.ref, 300, 674, 11, bold);
-    txt('DESTINATION / TOUR', 47, 659, 7, bold, grey); txt((b.package_description || 'Holiday booking').slice(0, 54), 160, 659, 8, font);
-    txt('TRAVEL DATES', 300, 659, 7, bold, grey); txt(`${b.travel_start_date || 'TBC'} to ${b.travel_end_date || 'TBC'}`, 390, 659, 8, font);
-    y = 625;
+    const txt = (t, x, yy, size = 10, f = font, color = slate) =>
+      page.drawText(String(t || '').replace(/[^\x20-\x7E\u00A0-\u00FF\u2022\u2013\u2014]/g, ''), { x, y: yy, size, font: f, color });
 
+    // Page canvas + top/bottom brand bars
+    page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: white });
+    page.drawRectangle({ x: 0, y: 836.89, width: 595.28, height: 5, color: navy });
+    page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 5, color: navy });
+
+    // Logo on left header
+    let logoLoaded = false;
+    try {
+      const resp = await fetch(@json(asset('images/pullani-logo.png')));
+      if (resp.ok) {
+        const pngBytes = await resp.arrayBuffer();
+        const logoImg = await pdf.embedPng(pngBytes);
+        const dims = logoImg.scaleToFit(148, 46);
+        page.drawImage(logoImg, { x: 34, y: 822 - dims.height, width: dims.width, height: dims.height });
+        logoLoaded = true;
+      }
+    } catch (_) {}
+
+    if (!logoLoaded) {
+      txt('PULLANI HOLIDAYS', 34, 796, 20, bold, navy);
+    }
+    txt('TRAVEL & HOLIDAY SERVICES', 35, 762, 7.8, bold, orange);
+
+    // Right header block
+    const rightTitle = 'TRAVEL CHECKLIST';
+    const titleW = bold.widthOfTextAtSize(rightTitle, 17);
+    txt(rightTitle, 561 - titleW, 801, 17, bold, navy);
+
+    const badgeText = type === 'international' ? 'INTERNATIONAL TOUR' : 'DOMESTIC TOUR';
+    const badgeW = bold.widthOfTextAtSize(badgeText, 7.5) + 16;
+    page.drawRectangle({
+      x: 561 - badgeW,
+      y: 778,
+      width: badgeW,
+      height: 16,
+      color: rgb(1, 0.95, 0.90),
+      borderColor: orange,
+      borderWidth: 0.7,
+    });
+    txt(badgeText, 561 - badgeW + 8, 783, 7.5, bold, rgb(0.76, 0.35, 0.05));
+
+    const genLine = 'Generated: ' + new Date().toISOString().slice(0, 10);
+    const genW = font.widthOfTextAtSize(genLine, 8);
+    txt(genLine, 561 - genW, 763, 8, font, grey);
+
+    // Orange divider rule
+    page.drawLine({ start: { x: 34, y: 749 }, end: { x: 561, y: 749 }, thickness: 2.2, color: orange });
+
+    // Traveller & Booking Summary Card
+    page.drawRectangle({
+      x: 34,
+      y: 668,
+      width: 527,
+      height: 68,
+      color: softBg,
+      borderColor: lineClr,
+      borderWidth: 0.9,
+    });
+    page.drawRectangle({ x: 34, y: 668, width: 3.5, height: 68, color: orange });
+
+    txt('TRAVELLER NAME', 48, 721, 7, bold, grey);
+    txt(String(c.full_name || '').slice(0, 34), 48, 706, 11, bold, navy);
+    txt('DESTINATION / TOUR', 48, 690, 7, bold, grey);
+    txt(String(b.package_description || 'Holiday booking').slice(0, 42), 48, 677, 8.8, font, slate);
+
+    txt('BOOKING REFERENCE', 318, 721, 7, bold, grey);
+    txt(b.ref, 318, 706, 11, bold, navy);
+    txt('TRAVEL DATES', 318, 690, 7, bold, grey);
+    txt(`${b.travel_start_date || 'To be confirmed'}  to  ${b.travel_end_date || 'TBC'}`, 318, 677, 8.8, font, slate);
+
+    // Checklist Sections
+    let y = 650;
     const groups = type === 'international'
       ? [
-          ['PASSPORT & VISA', ['Passport copy received', 'Passport validity checked', 'Visa application / approval checked', 'Passport-size photographs received', 'Travel insurance confirmed']],
-          ['TRAVEL ARRANGEMENTS', ['International flight tickets checked', 'Hotel confirmations checked', 'Airport transfers confirmed', 'Currency / forex guidance shared', 'International roaming guidance shared', 'Final itinerary and vouchers shared', 'Emergency contacts shared', 'Customer briefed on immigration and baggage rules']]
+          ['PASSPORT & VISA', ['Passport copy received', 'Passport validity checked (min. 6 months)', 'Visa application / approval checked', 'Passport-size photographs received', 'Travel insurance confirmed']],
+          ['TRAVEL ARRANGEMENTS', ['International flight tickets checked', 'Hotel confirmations checked', 'Airport transfers confirmed', 'Currency / forex guidance shared', 'International roaming guidance shared', 'Final itinerary and vouchers shared', 'Emergency contacts shared', 'Customer briefed on immigration & baggage rules']]
         ]
       : [
-          ['TRAVEL DOCUMENTS', ['Government photo ID (where required)', 'Passenger names checked against ID', 'Flight / train tickets checked', 'Hotel confirmations checked', 'Airport / station transfers confirmed', 'Travel insurance details (if arranged)', 'Final itinerary shared', 'Emergency contact details shared', 'Special requests reconfirmed', 'Customer briefed on departure']]
+          ['TRAVEL DOCUMENTS & ARRANGEMENTS', ['Government photo ID ready (Aadhaar / Passport / DL)', 'Passenger names verified against ID', 'Flight / train tickets checked', 'Hotel confirmations checked', 'Airport / station transfers confirmed', 'Travel insurance details (if arranged)', 'Final itinerary & vouchers shared', 'Emergency contact details shared', 'Special requests reconfirmed', 'Departure reporting instructions reviewed']]
         ];
 
     let idx = 0;
+    const rowH = 22;
+    const headH = 21;
+
     for (const [heading, items] of groups) {
-      if (y < 170) { txt('Please continue the remaining checklist with your travel coordinator.', 38, y, 8, font, grey); break; }
-      page.drawRectangle({ x: 35, y: y - 8, width: 525, height: 19, color: rgb(0.96, 0.97, 0.98) });
-      txt(heading, 45, y - 2, 9, bold, navy);
-      y -= 30;
-      for (const item of items) {
+      const boxTop = y;
+      const boxH = headH + items.length * rowH;
+
+      // Navy header bar matching Invoice style
+      page.drawRectangle({ x: 34, y: boxTop - headH, width: 527, height: headH, color: navy });
+      txt(heading, 45, boxTop - 14, 8.8, bold, white);
+      const cntTxt = `${items.length} ITEMS`;
+      const cntW = bold.widthOfTextAtSize(cntTxt, 7.5);
+      txt(cntTxt, 550 - cntW, boxTop - 13.5, 7.5, bold, rgb(0.80, 0.85, 0.91));
+
+      let rowY = boxTop - headH;
+      items.forEach((item, rIdx) => {
+        const bg = rIdx % 2 === 1 ? zebraBg : white;
+        page.drawRectangle({ x: 34, y: rowY - rowH, width: 527, height: rowH, color: bg });
+        if (rIdx < items.length - 1) {
+          page.drawLine({ start: { x: 44, y: rowY - rowH }, end: { x: 551, y: rowY - rowH }, thickness: 0.5, color: rgb(0.92, 0.94, 0.96) });
+        }
+
         const cb = form.createCheckBox(`check_${idx++}`);
-        cb.addToPage(page, { x: 47, y: y - 2, width: 11, height: 11, borderWidth: 1, borderColor: grey, backgroundColor: rgb(1, 1, 1) });
-        txt(item, 67, y, 9, font);
-        y -= 19;
+        cb.addToPage(page, {
+          x: 47,
+          y: rowY - 16.5,
+          width: 11.5,
+          height: 11.5,
+          borderWidth: 1,
+          borderColor: rgb(0.58, 0.64, 0.72),
+          backgroundColor: white,
+        });
+        txt(item, 68, rowY - 14, 9.2, font, slate);
+        rowY -= rowH;
+      });
+
+      // Outer border around table
+      page.drawRectangle({
+        x: 34,
+        y: boxTop - boxH,
+        width: 527,
+        height: boxH,
+        borderColor: lineClr,
+        borderWidth: 0.8,
+      });
+
+      y = boxTop - boxH - 14;
+    }
+
+    // Wrap text helper for note / reminder box
+    const noteBody = note || 'Please double-check passenger name spellings against Government ID/Passport, arrive early for departure, and keep digital copies of your hotel vouchers and emergency numbers handy.';
+    const words = noteBody.split(/\s+/);
+    const lines = [];
+    let curr = '';
+    for (const w of words) {
+      const test = curr ? curr + ' ' + w : w;
+      if (font.widthOfTextAtSize(test, 8.5) > 495) {
+        if (curr) lines.push(curr);
+        curr = w;
+      } else {
+        curr = test;
       }
-      y -= 10;
     }
+    if (curr) lines.push(curr);
+    const shownLines = lines.slice(0, 4);
+    const noteBoxH = 26 + shownLines.length * 12;
+    const noteY = Math.max(90, y - noteBoxH);
 
-    if (note) {
-      txt('ADDITIONAL NOTE', 38, Math.max(115, y - 3), 8, bold, orange);
-      txt(note.slice(0, 100), 38, Math.max(98, y - 20), 8, font, grey);
-    }
+    page.drawRectangle({
+      x: 34,
+      y: noteY,
+      width: 527,
+      height: noteBoxH,
+      color: rgb(1, 0.97, 0.93),
+      borderColor: rgb(0.99, 0.84, 0.67),
+      borderWidth: 0.8,
+    });
+    page.drawRectangle({ x: 34, y: noteY, width: 3.5, height: noteBoxH, color: orange });
+    txt(note ? 'IMPORTANT NOTE FOR TRAVELLER' : 'PRE-DEPARTURE TRAVEL TIP', 46, noteY + noteBoxH - 14, 7.8, bold, rgb(0.76, 0.35, 0.05));
+    shownLines.forEach((ln, li) => {
+      txt(ln, 46, noteY + noteBoxH - 28 - li * 12, 8.5, font, rgb(0.28, 0.33, 0.41));
+    });
 
-    page.drawLine({ start: { x: 35, y: 70 }, end: { x: 560, y: 70 }, thickness: 0.7, color: rgb(0.88, 0.9, 0.93) });
-    txt('Need assistance? Pullani Holidays', 38, 53, 9, bold);
-    txt('9960000083  |  8669992866  |  0253 2945055', 38, 39, 8, font, grey);
-    txt('pullaniholidays@gmail.com  •  www.pullaniholidays.com', 38, 26, 8, font, grey);
+    // Branded Footer
+    page.drawLine({ start: { x: 34, y: 74 }, end: { x: 561, y: 74 }, thickness: 0.9, color: lineClr });
+    txt('PULLANI HOLIDAYS  —  WE PLAN. YOU EXPLORE. YOU MAKE MEMORIES.', 34, 57, 8.2, bold, navy);
+    txt('280/281, Second Floor, Viraj Trade Centre, Jail Road, Nashik Road, Nashik', 34, 44, 7.6, font, grey);
+    txt('Helpline: 9960000083  |  8669992866  |  0253 2945055', 34, 31, 7.6, font, grey);
+
+    const webTxt = 'www.pullaniholidays.com  •  pullaniholidays@gmail.com';
+    const webW = font.widthOfTextAtSize(webTxt, 7.8);
+    txt(webTxt, 561 - webW, 31, 7.8, font, navy);
 
     const bytes = await pdf.save();
     const blob = new Blob([bytes], { type: 'application/pdf' });
