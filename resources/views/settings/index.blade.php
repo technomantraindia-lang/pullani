@@ -81,7 +81,15 @@ GST Invoicing: {{ $tax->gst_enabled ? 'Enabled' : 'Disabled' }}
 <div class="panel" style="margin-top:18px">
 <div class="panel-head">
 <h2>GST Tax Rules</h2>
+<div class="actions">
 <span class="count-pill">{{ $gstRules->count() }} {{ Str::plural('rule', $gstRules->count()) }}</span>
+@if($defaultRule)
+<form method="POST" action="{{ route('settings.gst-rules.apply-existing') }}" onsubmit="return confirm('Apply {{ $defaultRule->name }} ({{ $defaultRule->rate }}%) to all existing invoices that currently have No GST?')">
+@csrf
+<button type="submit" class="btn secondary small">Apply Default GST to Existing Invoices</button>
+</form>
+@endif
+</div>
 </div>
 
 <form method="POST" action="{{ route('settings.gst-rules.store') }}" style="margin-bottom:16px">

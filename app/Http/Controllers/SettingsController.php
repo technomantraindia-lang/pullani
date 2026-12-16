@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\CrmTaxSetting;
 use App\Models\GstRule;
+use App\Models\Invoice;
+use App\Support\CrmFormat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -118,5 +120,27 @@ class SettingsController extends Controller
         }
 
         return redirect()->route('settings.index')->with('success', 'GST rule deleted.');
+    }
+
+    public function applyDefaultToExistingInvoices(): RedirectResponse
+    {
+        $defaultRule = GstRule::where('is_active', true)->where('is_default', true)->first()
+            ?? GstRule::where('is_active', true)->orderBy('rate')->first();
+
+        if (! $defaultRule) {
+            return redirect()->route('settings.index')->with('error', 'Please create a GST rule first.');
+        }
+
+        $updated = 0;
+        foreach (Invoice::all() as $invoice) {
+            $breakdown = CrmFormat::invoiceTaxBreakdown($invoice);
+            if ($breakdown['gst_rate'] <= 0) {
+                $invoice->applyGstRule($defaultRule);
+                $updated++;
+            }
+        }
+
+        return redirect()->route('settings.index')
+            ->with('success', "Applied {$defaultRule->name} ({$defaultRule->rate}%) to {$updated} non-GST ".($updated === 1 ? 'invoice' : 'invoices').'.');
     }
 }

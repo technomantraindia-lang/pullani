@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/gst-rules', [SettingsController::class, 'storeGstRule'])->name('settings.gst-rules.store');
+    Route::post('/settings/gst-rules/apply-existing', [SettingsController::class, 'applyDefaultToExistingInvoices'])->name('settings.gst-rules.apply-existing');
     Route::patch('/settings/gst-rules/{rule}/default', [SettingsController::class, 'setDefaultGstRule'])->name('settings.gst-rules.default');
     Route::delete('/settings/gst-rules/{rule}', [SettingsController::class, 'destroyGstRule'])->name('settings.gst-rules.destroy');
 });

@@ -323,5 +323,22 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('GST (Tour Package GST 5%)')
             ->assertSee('₹500.00')
             ->assertSee('₹10,500.00');
+
+        // Verify backfilling an existing non-GST invoice via Apply Default Rule
+        $legacyInvoice = Invoice::create([
+            'invoice_number' => 'INV-LEGACY-001',
+            'booking_id' => $booking->id,
+            'customer_id' => $customer->id,
+            'invoice_date' => '2026-12-16',
+            'description' => 'PHINV1:'.json_encode(['items' => [['description' => 'Legacy Tour', 'qty' => 1, 'rate' => 20000, 'amount' => 20000]], 'subtotal' => 20000, 'discount' => 0]),
+            'notes' => 'PHMETA1:'.json_encode(['discount' => 0]),
+            'invoice_amount' => 20000,
+        ]);
+
+        $this->actingAs($this->user)->post('/settings/gst-rules/apply-existing')
+            ->assertRedirect('/settings');
+
+        $legacyInvoice->refresh();
+        $this->assertEquals(21000.0, (float) $legacyInvoice->invoice_amount);
     }
 }

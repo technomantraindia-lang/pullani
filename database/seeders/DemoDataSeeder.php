@@ -159,13 +159,32 @@ class DemoDataSeeder extends Seeder
             Lead::create($lr + ['created_by' => $adminId, 'follow_up_history' => 'Initial enquiry logged.']);
         }
 
-        // 5. Invoices (for recent bookings)
+        // 5. GST Rules & Invoices (for recent bookings)
+        if (! GstRule::exists()) {
+            GstRule::create(['name' => 'Tour Package GST', 'rate' => 5, 'hsn_sac' => '998552', 'is_default' => true, 'is_active' => true]);
+            GstRule::create(['name' => 'Hotel Accommodation GST', 'rate' => 12, 'hsn_sac' => '996311', 'is_default' => false, 'is_active' => true]);
+            GstRule::create(['name' => 'Service & Air Ticketing GST', 'rate' => 18, 'hsn_sac' => '998551', 'is_default' => false, 'is_active' => true]);
+        }
+
+        $tax = CrmTaxSetting::first();
+        if ($tax) {
+            $tax->update(['gst_enabled' => true]);
+        } else {
+            CrmTaxSetting::create([
+                'gst_enabled' => true,
+                'seller_state' => 'Maharashtra',
+                'seller_state_code' => '27',
+            ]);
+        }
+
+        $defaultGstRule = GstRule::where('is_active', true)->where('is_default', true)->first();
+
         $invoiceTargetBookings = [$bookings[13], $bookings[11], $bookings[9], $bookings[7]];
         foreach ($invoiceTargetBookings as $i => $bk) {
             $items = [
                 ['description' => $bk->package_description, 'qty' => $bk->passenger_count, 'rate' => round($bk->total_amount / max(1, $bk->passenger_count), 2), 'remarks' => 'All-inclusive holiday package', 'amount' => $bk->total_amount],
             ];
-            Invoice::create([
+            $invoice = Invoice::create([
                 'invoice_number' => 'INV-2026-00'.($i + 1),
                 'booking_id' => $bk->id,
                 'customer_id' => $bk->customer_id,
@@ -176,6 +195,9 @@ class DemoDataSeeder extends Seeder
                 'invoice_amount' => $bk->final_amount,
                 'created_by' => $adminId,
             ]);
+            if ($defaultGstRule) {
+                $invoice->applyGstRule($defaultGstRule);
+            }
         }
 
         // 6. Vendors & Vendor Transactions
@@ -208,24 +230,6 @@ class DemoDataSeeder extends Seeder
         ];
         foreach ($expenseRows as $exp) {
             Expense::create($exp + ['created_by' => $adminId]);
-        }
-
-        // 8. Demo GST Rules
-        if (! GstRule::exists()) {
-            GstRule::create(['name' => 'Tour Package GST', 'rate' => 5, 'hsn_sac' => '998552', 'is_default' => true, 'is_active' => true]);
-            GstRule::create(['name' => 'Hotel Accommodation GST', 'rate' => 12, 'hsn_sac' => '996311', 'is_default' => false, 'is_active' => true]);
-            GstRule::create(['name' => 'Service & Air Ticketing GST', 'rate' => 18, 'hsn_sac' => '998551', 'is_default' => false, 'is_active' => true]);
-        }
-
-        $tax = CrmTaxSetting::first();
-        if ($tax) {
-            $tax->update(['gst_enabled' => true]);
-        } else {
-            CrmTaxSetting::create([
-                'gst_enabled' => true,
-                'seller_state' => 'Maharashtra',
-                'seller_state_code' => '27',
-            ]);
         }
     }
 }
