@@ -29,6 +29,7 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 </div>
 
 <div id="commMessagesPane" class="{{ $activeTab === 'checklist' ? 'hidden' : '' }}">
+<div class="tool-grid">
 <section class="tool-card">
 <div class="tool-card-head">
 <div class="tool-card-title">
@@ -79,7 +80,7 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 
 <div class="field" style="margin-bottom:0">
 <label>Message</label>
-<textarea id="cm_message" rows="8" placeholder="Select a customer above to generate a branded Pullani Holidays update…"></textarea>
+<textarea id="cm_message" rows="8" oninput="window.syncMessagePreview()" placeholder="Select a customer above to generate a branded Pullani Holidays update…"></textarea>
 </div>
 <div id="cm_msg"></div>
 </div>
@@ -93,6 +94,36 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 </div>
 </div>
 </section>
+
+<section class="tool-card">
+<div class="tool-card-head">
+<div class="tool-card-title">
+<div class="tool-card-ico tone-green">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+</div>
+<div>
+<h3>Customer &amp; WhatsApp preview</h3>
+<small>Live account balance &amp; message bubble</small>
+</div>
+</div>
+<button type="button" class="btn secondary small" onclick="window.copyCustomerMessage()">Copy Message</button>
+</div>
+
+<div class="tool-card-body" style="display:flex;flex-direction:column;gap:14px">
+<div class="preview-box" id="cmSummaryBox" style="margin:0">
+<div class="muted">Select a customer &amp; booking to view contact details, booking value, received amount, and pending balance.</div>
+</div>
+
+<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:14px 16px;flex:1">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+<span style="font-size:11.5px;font-weight:700;color:#15803d;letter-spacing:.4px;text-transform:uppercase">WhatsApp Bubble Preview</span>
+<span class="muted" id="cmPreviewRecipient" style="font-size:11.5px">No recipient</span>
+</div>
+<div id="cmBubblePreview" style="font-size:13px;line-height:1.55;color:#1e293b;white-space:pre-wrap;word-break:break-word">Select a customer above to preview the message exactly as it will appear in WhatsApp.</div>
+</div>
+</div>
+</section>
+</div>
 </div>
 
 <div id="commChecklistPane" class="{{ $activeTab === 'checklist' ? '' : 'hidden' }}">
@@ -266,6 +297,45 @@ window.refreshCustomerMessage = () => {
   const c = CM_CUSTOMERS.find(x => x.id === $('cm_customer')?.value);
   const b = CM_BOOKINGS.find(x => x.id === $('cm_booking')?.value);
   if (c) $('cm_message').value = messageFor($('cm_type').value, c, b);
+  window.syncMessagePreview();
+};
+
+window.syncMessagePreview = () => {
+  const c = CM_CUSTOMERS.find(x => x.id === $('cm_customer')?.value);
+  const b = CM_BOOKINGS.find(x => x.id === $('cm_booking')?.value);
+  const msg = ($('cm_message')?.value || '').trim();
+  const sumBox = $('cmSummaryBox');
+  const recEl = $('cmPreviewRecipient');
+  const bubEl = $('cmBubblePreview');
+
+  if (sumBox) {
+    if (!c) {
+      sumBox.innerHTML = '<div class="muted">Select a customer &amp; booking to view contact details, booking value, received amount, and pending balance.</div>';
+    } else {
+      const total = Number(b?.final_amount ?? b?.total_amount ?? 0);
+      const received = b ? CM_PAYMENTS.filter(p => p.booking_id === b.id).reduce((s, p) => s + Number(p.amount || 0), 0) : 0;
+      const balance = Math.max(0, total - received);
+      sumBox.innerHTML = `
+        <div><b>Customer:</b> ${esc(c.full_name)} ${c.phone ? '(' + esc(c.phone) + ')' : ''}</div>
+        <div><b>Email:</b> ${esc(c.email || '—')}</div>
+        ${b ? `<div><b>Booking:</b> ${esc(b.ref)} &middot; ${esc(b.package_description || 'Travel booking')}</div>
+        <div><b>Value:</b> ${money(total)} &nbsp;|&nbsp; <b>Paid:</b> <span style="color:#15803d">${money(received)}</span> &nbsp;|&nbsp; <b>Due:</b> <span style="color:${balance > 0 ? '#dc2626' : '#15803d'}">${money(balance)}</span></div>` : '<div class="muted">No specific booking selected</div>'}
+      `;
+    }
+  }
+  if (recEl) recEl.textContent = c ? `${c.full_name}${c.phone ? ' · ' + c.phone : ''}` : 'No recipient';
+  if (bubEl) bubEl.textContent = msg || 'Select a customer above to preview the message exactly as it will appear in WhatsApp.';
+};
+
+window.copyCustomerMessage = async () => {
+  const text = ($('cm_message')?.value || '').trim();
+  if (!text) return cmMsg('Generate or enter a message first.');
+  try {
+    await navigator.clipboard.writeText(text);
+    cmMsg('Message copied to clipboard.', 'ok');
+  } catch (_) {
+    cmMsg('Could not copy automatically — please copy from the text box.');
+  }
 };
 
 function selectedCommunication() {
