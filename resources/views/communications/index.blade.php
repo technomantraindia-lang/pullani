@@ -4,16 +4,31 @@
 @section('page-title', 'Customer Communication')
 
 @section('content')
+@php
+$activeTab = ($activeTab ?? request()->query('tab')) === 'checklist' ? 'checklist' : 'messages';
+@endphp
+
 <div class="page-hero">
 <div>
-<span class="hero-badge">Messaging &amp; Travel Checklist</span>
+<span class="hero-badge">Messaging &amp; Checklist Hub</span>
 <h1>Customer Communication</h1>
-<div class="muted">Send branded WhatsApp / SMS / Email updates and generate interactive fillable Travel Checklist PDFs from one screen.</div>
+<div class="muted">Send branded WhatsApp / SMS / Email updates and generate interactive fillable Travel Checklist PDFs from one place.</div>
 </div>
-<span class="pill">WhatsApp &middot; Fillable PDF</span>
+<span class="pill">WhatsApp &middot; PDF Checklist</span>
 </div>
 
-<div class="tool-grid">
+<div class="data-card" style="margin-bottom:18px">
+<div class="filter-tabs" role="tablist" aria-label="Customer communication tools" style="border-bottom:0">
+<button type="button" role="tab" aria-selected="{{ $activeTab === 'messages' ? 'true' : 'false' }}" class="filter-tab {{ $activeTab === 'messages' ? 'active' : '' }}" data-comm-tab="messages" onclick="window.switchCommTab('messages')">
+WhatsApp &amp; Messaging <span class="tab-cnt">6 Templates</span>
+</button>
+<button type="button" role="tab" aria-selected="{{ $activeTab === 'checklist' ? 'true' : 'false' }}" class="filter-tab {{ $activeTab === 'checklist' ? 'active' : '' }}" data-comm-tab="checklist" onclick="window.switchCommTab('checklist')">
+Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
+</button>
+</div>
+</div>
+
+<div id="commMessagesPane" class="{{ $activeTab === 'checklist' ? 'hidden' : '' }}">
 <section class="tool-card">
 <div class="tool-card-head">
 <div class="tool-card-title">
@@ -21,8 +36,8 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </div>
 <div>
-<h3>Compose customer update &amp; checklist</h3>
-<small>Select customer &amp; booking once for messages and Travel Checklist PDF</small>
+<h3>Compose customer update</h3>
+<small>Auto-fills booking value, payments &amp; balance</small>
 </div>
 </div>
 <span class="pill s-confirmed">Instant Preview</span>
@@ -40,7 +55,7 @@
 </select>
 </div>
 <div class="field">
-<label>Booking</label>
+<label>Related booking</label>
 <select id="cm_booking" onchange="window.refreshCustomerMessage()">
 <option value="">Select booking…</option>
 @foreach($bookings as $b)
@@ -48,6 +63,8 @@
 @endforeach
 </select>
 </div>
+</div>
+
 <div class="field">
 <label>Message template</label>
 <select id="cm_type" onchange="window.refreshCustomerMessage()">
@@ -57,6 +74,52 @@
 <option value="booking_update">Booking update</option>
 <option value="documents">Travel documents ready</option>
 <option value="departure">Pre-departure message</option>
+</select>
+</div>
+
+<div class="field" style="margin-bottom:0">
+<label>Message</label>
+<textarea id="cm_message" rows="8" placeholder="Select a customer above to generate a branded Pullani Holidays update…"></textarea>
+</div>
+<div id="cm_msg"></div>
+</div>
+
+<div class="tool-card-foot">
+<span class="muted" style="font-size:12px">Choose delivery channel</span>
+<div class="actions">
+<button type="button" class="btn whatsapp" onclick="window.sendCustomerWhatsApp()">WhatsApp</button>
+<button type="button" class="btn secondary" onclick="window.sendCustomerSMS()">SMS</button>
+<button type="button" class="btn secondary" onclick="window.sendCustomerEmail()">Email</button>
+</div>
+</div>
+</section>
+</div>
+
+<div id="commChecklistPane" class="{{ $activeTab === 'checklist' ? '' : 'hidden' }}">
+<div class="tool-grid">
+<section class="tool-card">
+<div class="tool-card-head">
+<div class="tool-card-title">
+<div class="tool-card-ico">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+</div>
+<div>
+<h3>Generate customer PDF</h3>
+<small>Select traveller &amp; booking to pre-fill checklist</small>
+</div>
+</div>
+<span class="pill s-new">Fillable Form</span>
+</div>
+
+<div class="tool-card-body">
+<div class="formgrid">
+<div class="field">
+<label>Customer <span class="req-star">*</span></label>
+<select id="cl_customer" onchange="window.checklistCustomerChanged()">
+<option value="">Select customer…</option>
+@foreach($customers as $c)
+<option value="{{ $c->id }}">{{ $c->full_name }}{{ $c->phone ? ' · '.$c->phone : '' }}</option>
+@endforeach
 </select>
 </div>
 <div class="field">
@@ -69,28 +132,28 @@
 </div>
 
 <div class="field">
-<label>Message</label>
-<textarea id="cm_message" rows="7" placeholder="Select a customer above to generate a branded Pullani Holidays update…"></textarea>
+<label>Booking <span class="req-star">*</span></label>
+<select id="cl_booking">
+<option value="">Select booking…</option>
+@foreach($bookings as $b)
+<option value="{{ $b->id }}">{{ $b->referenceLabel() }} · {{ $b->package_description ?: 'Travel booking' }}</option>
+@endforeach
+</select>
 </div>
 
 <div class="field" style="margin-bottom:0">
-<label>Checklist additional note (optional)</label>
-<input id="cl_note" placeholder="Any customer-specific PDF instruction (e.g. Reach airport 3 hours early, carry original passport)…">
+<label>Additional note (optional)</label>
+<textarea id="cl_note" placeholder="Any customer-specific instruction (e.g. Reach airport 3 hours early, carry original passport)…"></textarea>
 </div>
-<div id="cm_msg"></div>
+<div id="cl_msg"></div>
 </div>
 
 <div class="tool-card-foot">
-<span class="muted" style="font-size:12px">Download PDF checklist or send via WhatsApp / SMS / Email</span>
-<div class="actions">
+<span class="muted" style="font-size:12px">Downloads ready-to-share A4 fillable PDF</span>
 <button type="button" class="btn" id="clBtn" onclick="window.generateCustomerChecklistPDF()">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
 <span>Generate fillable PDF</span>
 </button>
-<button type="button" class="btn whatsapp" onclick="window.sendCustomerWhatsApp()">WhatsApp</button>
-<button type="button" class="btn secondary" onclick="window.sendCustomerSMS()">SMS</button>
-<button type="button" class="btn secondary" onclick="window.sendCustomerEmail()">Email</button>
-</div>
 </div>
 </section>
 
@@ -101,16 +164,24 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
 </div>
 <div>
-<h3>Checklist PDF preview</h3>
-<small>Items included based on the selected Checklist type</small>
+<h3>What the customer receives</h3>
+<small>Live preview of PDF contents</small>
 </div>
 </div>
 <span class="pill" id="clPreviewTypePill">International</span>
 </div>
+
 <div class="tool-card-body">
+<ul class="info-list">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg><span>Pullani Holidays branded checklist with company logo &amp; contacts</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg><span>Customer, booking reference &amp; travel dates pre-filled</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg><span>Interactive PDF checkboxes customers can tick &amp; save</span></li>
+</ul>
+
 <div class="checklist-preview-box" id="clPreviewBox"></div>
 </div>
 </section>
+</div>
 </div>
 @endsection
 
@@ -134,8 +205,30 @@ const CM_CUSTOMERS = @json($cmCustomers);
 const CM_BOOKINGS = @json($cmBookings);
 const CM_PAYMENTS = @json($cmPayments);
 
+window.switchCommTab = function(tab) {
+  const active = tab === 'checklist' ? 'checklist' : 'messages';
+  document.querySelectorAll('[data-comm-tab]').forEach(btn => {
+    const isMatch = btn.getAttribute('data-comm-tab') === active;
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+  });
+  const msgPane = document.getElementById('commMessagesPane');
+  const clPane = document.getElementById('commChecklistPane');
+  if (msgPane) msgPane.classList.toggle('hidden', active !== 'messages');
+  if (clPane) clPane.classList.toggle('hidden', active !== 'checklist');
+
+  if (window.history && window.history.replaceState) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', active);
+    window.history.replaceState({}, '', url.toString());
+  }
+};
+
 function cmMsg(s, kind = 'err') {
   $('cm_msg').innerHTML = `<div class="msg ${kind === 'ok' ? 'ok' : 'err'}">${esc(s)}</div>`;
+}
+function clMsg(s, kind = 'err') {
+  $('cl_msg').innerHTML = `<div class="msg ${kind === 'ok' ? 'ok' : 'err'}">${esc(s)}</div>`;
 }
 function normalizedPhone(p) {
   let n = String(p || '').replace(/\D/g, '');
@@ -229,15 +322,23 @@ window.renderChecklistPreview = () => {
 };
 window.renderChecklistPreview();
 
+window.checklistCustomerChanged = () => {
+  const cid = $('cl_customer').value;
+  const filtered = CM_BOOKINGS.filter(b => !cid || b.customer_id === cid);
+  $('cl_booking').innerHTML = '<option value="">Select booking…</option>' + filtered.map(b =>
+    `<option value="${esc(b.id)}">${esc(b.ref)} · ${esc(b.package_description || 'Travel booking')}</option>`
+  ).join('');
+};
+
 window.generateCustomerChecklistPDF = async () => {
-  const cid = $('cm_customer').value, bid = $('cm_booking').value;
+  const cid = $('cl_customer').value, bid = $('cl_booking').value;
   const c = CM_CUSTOMERS.find(x => x.id === cid);
   const b = CM_BOOKINGS.find(x => x.id === bid);
   const type = $('cl_type').value;
   const note = ($('cl_note').value || '').trim();
 
   if (!c || !b || b.customer_id !== cid) {
-    return cmMsg('Please select a customer and one of their bookings to generate the checklist PDF.');
+    return clMsg('Please select a customer and one of their bookings.');
   }
 
   const btn = $('clBtn');
@@ -436,9 +537,9 @@ window.generateCustomerChecklistPDF = async () => {
     a.download = `Pullani_Holidays_Checklist_${b.ref.replace(/[^a-z0-9_-]/gi, '_')}.pdf`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    cmMsg('Interactive checklist PDF generated. Attach the downloaded PDF when messaging the customer.', 'ok');
+    clMsg('Interactive checklist PDF generated. Attach the downloaded PDF when messaging the customer.', 'ok');
   } catch (e) {
-    cmMsg('Could not generate PDF: ' + e.message);
+    clMsg('Could not generate PDF: ' + e.message);
   } finally {
     if (btn) { btn.disabled = false; btn.querySelector('span').textContent = 'Generate fillable PDF'; }
   }
