@@ -95,10 +95,6 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
 <span>Vendor Ledger</span>
 </a>
-<a href="{{ route('accounts-ledger.index') }}" class="{{ request()->routeIs('accounts-ledger.*') ? 'active' : '' }}">
-<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg></span>
-<span>All Accounts</span>
-</a>
 <a href="{{ route('outstanding.index') }}" class="{{ request()->routeIs('outstanding.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
 <span>Outstanding</span>
