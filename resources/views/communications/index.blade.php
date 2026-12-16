@@ -212,8 +212,6 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 </ul>
 
 <div class="checklist-preview-box" id="clPreviewBox"></div>
-
-<div class="tool-note">After downloading, switch to the <b>WhatsApp &amp; Messaging</b> tab to send the message and attach the downloaded PDF.</div>
 </div>
 </section>
 </div>
