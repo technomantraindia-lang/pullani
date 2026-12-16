@@ -214,6 +214,15 @@ class CrmWorkflowTest extends TestCase
 
         $this->actingAs($this->user)->get('/vendor-ledger/print?vendor='.$vendor->id)->assertOk();
         $this->actingAs($this->user)->get('/accounts-ledger/print')->assertOk();
+        $this->actingAs($this->user)->get('/outstanding')
+            ->assertOk()
+            ->assertSee('data-outstanding-tab="customer"', false)
+            ->assertSee('data-outstanding-tab="vendor"', false)
+            ->assertSee('id="vendOutstandingPane" class="hidden"', false);
+        $this->actingAs($this->user)->get('/outstanding?tab=vendor')
+            ->assertOk()
+            ->assertSee('id="custOutstandingPane" class="hidden"', false)
+            ->assertSee('id="vendOutstandingPane" class=""', false);
         $this->actingAs($this->user)->get('/outstanding/print?kind=customer')->assertOk();
         $this->actingAs($this->user)->get('/outstanding/print?kind=vendor')->assertOk();
         $this->actingAs($this->user)->get('/income-expense/print')->assertOk();

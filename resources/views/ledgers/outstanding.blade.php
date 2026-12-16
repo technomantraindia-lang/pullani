@@ -10,6 +10,7 @@ $custReceivable = collect($customerRows)->sum('outstanding_balance');
 $custDueCount = collect($customerRows)->where('outstanding_balance', '>', 0)->count();
 $vendPayable = collect($vendorRows)->sum('outstanding_balance');
 $vendDueCount = collect($vendorRows)->where('outstanding_balance', '>', 0)->count();
+$activeTab = request()->query('tab') === 'vendor' ? 'vendor' : 'customer';
 @endphp
 
 <div class="page-hero">
@@ -18,7 +19,7 @@ $vendDueCount = collect($vendorRows)->where('outstanding_balance', '>', 0)->coun
 <div class="muted">Customer receivables and vendor payables summary</div>
 </div>
 <div class="actions">
-<a href="{{ route('outstanding.index') }}" class="btn secondary">Refresh</a>
+<a href="{{ route('outstanding.index', ['tab' => $activeTab]) }}" id="outstandingRefreshBtn" class="btn secondary">Refresh</a>
 <a href="{{ route('outstanding.print', ['kind' => 'customer']) }}" target="_blank" rel="noopener" class="btn">Print Customer Report</a>
 <a href="{{ route('outstanding.print', ['kind' => 'vendor']) }}" target="_blank" rel="noopener" class="btn secondary">Print Vendor Report</a>
 </div>
@@ -60,6 +61,16 @@ $vendDueCount = collect($vendorRows)->where('outstanding_balance', '>', 0)->coun
 </div>
 
 <div class="data-card">
+<div class="filter-tabs" role="tablist" aria-label="Outstanding report type">
+<button type="button" role="tab" aria-selected="{{ $activeTab === 'customer' ? 'true' : 'false' }}" class="filter-tab {{ $activeTab === 'customer' ? 'active' : '' }}" data-outstanding-tab="customer" onclick="window.switchOutstandingTab('customer')">
+Customer Outstanding <span class="tab-cnt">{{ count($customerRows) }}</span>
+</button>
+<button type="button" role="tab" aria-selected="{{ $activeTab === 'vendor' ? 'true' : 'false' }}" class="filter-tab {{ $activeTab === 'vendor' ? 'active' : '' }}" data-outstanding-tab="vendor" onclick="window.switchOutstandingTab('vendor')">
+Vendor Outstanding <span class="tab-cnt">{{ count($vendorRows) }}</span>
+</button>
+</div>
+
+<div id="custOutstandingPane" class="{{ $activeTab === 'vendor' ? 'hidden' : '' }}">
 <div class="data-toolbar">
 <div class="data-toolbar-left">
 <b>Customer Outstanding</b>
@@ -111,7 +122,7 @@ $vendDueCount = collect($vendorRows)->where('outstanding_balance', '>', 0)->coun
 @endif
 </div>
 
-<div class="data-card">
+<div id="vendOutstandingPane" class="{{ $activeTab === 'vendor' ? '' : 'hidden' }}">
 <div class="data-toolbar">
 <div class="data-toolbar-left">
 <b>Vendor Outstanding</b>
@@ -160,4 +171,40 @@ $vendDueCount = collect($vendorRows)->where('outstanding_balance', '>', 0)->coun
 <div class="table-pager" data-pager-for="vendOutBody"></div>
 @endif
 </div>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+window.switchOutstandingTab = function(tab) {
+const active = tab === 'vendor' ? 'vendor' : 'customer';
+document.querySelectorAll('[data-outstanding-tab]').forEach(function(btn) {
+const isMatch = btn.getAttribute('data-outstanding-tab') === active;
+btn.classList.toggle('active', isMatch);
+btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+});
+const custPane = document.getElementById('custOutstandingPane');
+const vendPane = document.getElementById('vendOutstandingPane');
+if (custPane) custPane.classList.toggle('hidden', active !== 'customer');
+if (vendPane) vendPane.classList.toggle('hidden', active !== 'vendor');
+
+const refreshBtn = document.getElementById('outstandingRefreshBtn');
+if (refreshBtn) {
+const url = new URL(refreshBtn.href, window.location.origin);
+url.searchParams.set('tab', active);
+refreshBtn.href = url.toString();
+}
+if (window.history && window.history.replaceState) {
+const currentUrl = new URL(window.location.href);
+currentUrl.searchParams.set('tab', active);
+window.history.replaceState({}, '', currentUrl.toString());
+}
+
+const searchId = active === 'vendor' ? 'vendOutSearch' : 'custOutSearch';
+const tbodyId = active === 'vendor' ? 'vendOutBody' : 'custOutBody';
+if (document.getElementById(tbodyId) && typeof window.filterTableRows === 'function') {
+window.filterTableRows(searchId, tbodyId);
+}
+};
+</script>
+@endpush
