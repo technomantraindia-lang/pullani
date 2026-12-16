@@ -248,4 +248,90 @@ class AccountingService
             'net_cash_movement' => $customerReceipts - $vendorPayments - $businessExpenses,
         ]];
     }
+
+    public function incomeExpenseDetails(): array
+    {
+        $payments = Payment::with(['customer', 'booking'])->get();
+        $vendorPayments = VendorTransaction::with('vendor')
+            ->where('transaction_type', 'Payment to Vendor')
+            ->get();
+        $expenses = Expense::all();
+
+        $customerReceiptsTotal = (float) $payments->sum('amount');
+        $vendorPaymentsTotal = (float) $vendorPayments->sum('amount');
+        $businessExpensesTotal = (float) $expenses->sum('amount');
+
+        $movements = [];
+
+        foreach ($payments as $p) {
+            $movements[] = [
+                'date' => $p->payment_date ?: $p->created_at?->toDateString() ?: '',
+                'kind' => 'receipt',
+                'kind_label' => 'Customer Receipt',
+                'party' => $p->customer?->full_name ?: 'Unknown customer',
+                'details' => $p->booking ? ($p->booking->package_description ?: $p->booking->referenceLabel()) : ($p->notes ?: 'Booking payment'),
+                'mode' => $p->payment_method ?: '—',
+                'reference' => $p->transaction_reference ?: ($p->booking ? $p->booking->referenceLabel() : '—'),
+                'amount' => (float) $p->amount,
+                'sign' => '+',
+            ];
+        }
+
+        foreach ($vendorPayments as $vt) {
+            $movements[] = [
+                'date' => $vt->transaction_date ?: $vt->created_at?->toDateString() ?: '',
+                'kind' => 'vendor_payment',
+                'kind_label' => 'Vendor Payout',
+                'party' => $vt->vendor?->vendor_name ?: 'Unknown vendor',
+                'details' => $vt->description ?: 'Supplier payment',
+                'mode' => $vt->payment_method ?: '—',
+                'reference' => $vt->reference ?: '—',
+                'amount' => (float) $vt->amount,
+                'sign' => '-',
+            ];
+        }
+
+        foreach ($expenses as $e) {
+            $movements[] = [
+                'date' => $e->expense_date ?: $e->created_at?->toDateString() ?: '',
+                'kind' => 'expense',
+                'kind_label' => 'Business Expense',
+                'party' => $e->category ?: 'General',
+                'details' => $e->description ?: '—',
+                'mode' => $e->payment_method ?: '—',
+                'reference' => $e->reference ?: '—',
+                'amount' => (float) $e->amount,
+                'sign' => '-',
+            ];
+        }
+
+        usort($movements, fn (array $a, array $b): int => strcmp((string) $b['date'], (string) $a['date']));
+
+        $expenseByCategory = $expenses
+            ->groupBy(fn (Expense $e): string => $e->category ?: 'General')
+            ->map(fn ($group, string $category): array => [
+                'category' => $category,
+                'count' => $group->count(),
+                'total' => (float) $group->sum('amount'),
+            ])
+            ->sortByDesc('total')
+            ->values()
+            ->all();
+
+        return [
+            'summary' => [
+                'customer_receipts' => $customerReceiptsTotal,
+                'vendor_payments' => $vendorPaymentsTotal,
+                'business_expenses' => $businessExpensesTotal,
+                'net_cash_movement' => $customerReceiptsTotal - $vendorPaymentsTotal - $businessExpensesTotal,
+            ],
+            'counts' => [
+                'receipt' => $payments->count(),
+                'vendor_payment' => $vendorPayments->count(),
+                'expense' => $expenses->count(),
+            ],
+            'expenseByCategory' => $expenseByCategory,
+            'movements' => $movements,
+        ];
+    }
 }

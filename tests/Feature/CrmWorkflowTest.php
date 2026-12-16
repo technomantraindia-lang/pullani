@@ -226,6 +226,12 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('id="vendOutstandingPane" class=""', false);
         $this->actingAs($this->user)->get('/outstanding/print?kind=customer')->assertOk();
         $this->actingAs($this->user)->get('/outstanding/print?kind=vendor')->assertOk();
+        $this->actingAs($this->user)->get('/income-expense')
+            ->assertOk()
+            ->assertSee('Cash Flow Breakdown')
+            ->assertSee('Cash Allocation')
+            ->assertSee('Cash Flow Ledger')
+            ->assertSee('Internet Bill');
         $this->actingAs($this->user)->get('/income-expense/print')->assertOk();
 
         $this->actingAs($this->user)->post('/settings', [

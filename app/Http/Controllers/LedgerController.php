@@ -171,8 +171,9 @@ class LedgerController extends Controller
     public function incomeExpense(): View
     {
         $rows = $this->accounting->incomeExpenseSummary();
+        $details = $this->accounting->incomeExpenseDetails();
 
-        return view('ledgers.income-expense', compact('rows'));
+        return view('ledgers.income-expense', array_merge(['rows' => $rows], $details));
     }
 
     public function printIncomeExpense(): View

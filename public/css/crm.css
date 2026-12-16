@@ -735,6 +735,47 @@ h3{font-size:15px;font-weight:700;color:var(--navy)}
 .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 .legend-val{font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
 
+/* Cash Flow Breakdown & Expense Mix (Income & Expenses) */
+.cf-list{display:flex;flex-direction:column;gap:14px;flex:1}
+.cf-item{display:flex;flex-direction:column;gap:7px}
+.cf-item-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.cf-item-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--navy)}
+.cf-item-sub{font-size:12px;color:var(--muted);font-weight:500}
+.cf-item-amt{font-size:14.5px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cf-track{height:9px;border-radius:99px;background:#f1f5f9;overflow:hidden}
+.cf-fill{height:100%;border-radius:99px;transition:width .35s ease}
+.cf-fill.is-green{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.cf-fill.is-orange{background:linear-gradient(90deg,#ea580c,#fb923c)}
+.cf-fill.is-red{background:linear-gradient(90deg,#dc2626,#f87171)}
+.cf-net-box{
+  margin-top:auto;
+  padding:14px 16px;
+  border-radius:14px;
+  background:linear-gradient(135deg,#f0fdf4,#ecfeff);
+  border:1px solid #bbf7d0;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.cf-net-box.is-neg{background:linear-gradient(135deg,#fef2f2,#fff7ed);border-color:#fecaca}
+.cf-net-box strong{display:block;font-size:18px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.cf-net-box span{font-size:12px;color:#475569;font-weight:600}
+.cf-cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #f1f5f9}
+.cf-cat-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 10px;
+  border-radius:99px;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  font-size:12px;
+  color:#334155;
+  font-weight:600;
+}
+.cf-cat-chip b{color:var(--navy);font-variant-numeric:tabular-nums}
+
 /* Recent Bookings Mini Table */
 .cust-cell{display:inline-flex;align-items:center;gap:8px}
 .cust-cell-av{
