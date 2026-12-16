@@ -164,6 +164,10 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('BANDHAN BANK')
             ->assertSee('Forty Five Thousand Rupees Only');
 
+        $this->actingAs($this->user)->get("/invoices/{$invoice->id}/pdf")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
         $vendor = Vendor::create(['vendor_name' => 'Taj Travels', 'phone' => '8669992866']);
 
         $this->actingAs($this->user)->post('/vendor-transactions', [

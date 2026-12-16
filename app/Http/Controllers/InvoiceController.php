@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Invoice;
 use App\Support\CrmFormat;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class InvoiceController extends Controller
@@ -54,6 +56,21 @@ class InvoiceController extends Controller
 
     public function print(Invoice $invoice): View
     {
+        return view('invoices.print', $this->invoiceViewData($invoice));
+    }
+
+    public function pdf(Invoice $invoice): Response
+    {
+        $data = $this->invoiceViewData($invoice);
+        $safeNumber = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $invoice->invoice_number);
+
+        return Pdf::loadView('invoices.pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->download("Pullani_Holidays_Invoice_{$safeNumber}.pdf");
+    }
+
+    private function invoiceViewData(Invoice $invoice): array
+    {
         $invoice->load(['booking.payments', 'customer']);
         $booking = $invoice->booking;
         $customer = $invoice->customer;
@@ -80,7 +97,7 @@ class InvoiceController extends Controller
         $grand = max(0, (float) ($invoice->invoice_amount ?? ($subtotal - $discount)));
         $bookingPaid = $booking ? (float) $booking->payments->sum('amount') : 0.0;
 
-        return view('invoices.print', compact(
+        return compact(
             'invoice',
             'booking',
             'customer',
@@ -90,7 +107,7 @@ class InvoiceController extends Controller
             'grand',
             'meta',
             'bookingPaid',
-        ));
+        );
     }
 
     private function buildInvoicePayload(Request $request): array

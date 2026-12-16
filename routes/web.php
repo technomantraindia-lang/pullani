@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('expenses', ExpenseController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+    Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
     Route::resource('invoices', InvoiceController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('/customer-checklist', [CustomerChecklistController::class, 'index'])->name('customer-checklist.index');

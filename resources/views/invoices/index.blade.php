@@ -66,6 +66,7 @@ $waUrl = CrmFormat::whatsappUrl($customer?->phone, CrmFormat::invoiceWhatsappTex
 @else
 <button type="button" class="btn small" onclick="alert('This customer has no valid mobile number saved.')">WhatsApp</button>
 @endif
+<a href="{{ route('invoices.pdf', $r) }}" class="btn secondary small">Download PDF</a>
 <a href="{{ route('invoices.print', $r) }}" target="_blank" rel="noopener" class="btn secondary small">Print</a>
 <form method="POST" action="{{ route('invoices.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf
