@@ -29,7 +29,6 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 </div>
 
 <div id="commMessagesPane" class="{{ $activeTab === 'checklist' ? 'hidden' : '' }}">
-<div class="tool-grid">
 <section class="tool-card">
 <div class="tool-card-head">
 <div class="tool-card-title">
@@ -94,36 +93,6 @@ Travel Checklist PDF <span class="tab-cnt">Fillable Form</span>
 </div>
 </div>
 </section>
-
-<section class="tool-card">
-<div class="tool-card-head">
-<div class="tool-card-title">
-<div class="tool-card-ico tone-green">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-</div>
-<div>
-<h3>How customer messaging works</h3>
-<small>Quick guide for WhatsApp, SMS &amp; Email</small>
-</div>
-</div>
-</div>
-
-<div class="tool-card-body">
-<div class="channel-card">
-<div class="channel-ico tone-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-<div><b>WhatsApp</b><span>Opens WhatsApp with the customer's number and prepared message. Quick WhatsApp buttons are also available on each customer, booking, payment and invoice row.</span></div>
-</div>
-<div class="channel-card">
-<div class="channel-ico tone-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
-<div><b>SMS</b><span>Opens the phone's messaging app with the message prefilled.</span></div>
-</div>
-<div class="channel-card" style="margin-bottom:0">
-<div class="channel-ico tone-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg></div>
-<div><b>Email</b><span>Opens the customer's email app with a prepared subject and message.</span></div>
-</div>
-</div>
-</section>
-</div>
 </div>
 
 <div id="commChecklistPane" class="{{ $activeTab === 'checklist' ? '' : 'hidden' }}">
