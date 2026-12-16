@@ -127,8 +127,8 @@ textarea{min-height:78px;resize:vertical}
 .btn.danger:hover{background:#fee2e2;box-shadow:none}
 .btn.small{padding:6px 11px;font-size:12px;border-radius:8px}
 .btn.btn-icon{
-  width:32px;
-  height:32px;
+  width:34px;
+  height:34px;
   padding:0;
   border-radius:9px;
   display:inline-flex;
@@ -136,7 +136,10 @@ textarea{min-height:78px;resize:vertical}
   justify-content:center;
   flex-shrink:0;
 }
-.btn.btn-icon svg{width:15px;height:15px;display:block}
+.btn.btn-icon svg{width:16px;height:16px;display:block}
+.btn.btn-icon.whatsapp{box-shadow:none}
+.btn.btn-icon.whatsapp:hover{box-shadow:0 3px 10px rgba(22,163,74,.24)}
+.btn.btn-icon.whatsapp svg{width:19px;height:19px}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 .muted{color:var(--muted)}
 
