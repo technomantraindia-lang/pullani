@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\GstRule;
 use App\Models\Invoice;
 use App\Models\Lead;
 use App\Models\User;
@@ -259,5 +260,68 @@ class CrmWorkflowTest extends TestCase
     {
         $this->assertEquals('₹1,23,456.00', CrmFormat::money(123456));
         $this->assertEquals('One Lakh Twenty Three Thousand Four Hundred Fifty Six Rupees Only', CrmFormat::amountInWords(123456));
+    }
+
+    public function test_gst_rules_apply_to_invoices_and_display_columns(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Karan Mehta',
+            'phone' => '9822001122',
+        ]);
+
+        $booking = Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-901',
+            'booking_date' => '2026-12-16',
+            'package_description' => 'Goa 3N/4D',
+            'total_amount' => 10000,
+            'final_amount' => 10000,
+            'balance_amount' => 10000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        $this->actingAs($this->user)->post('/settings/gst-rules', [
+            'name' => 'Tour Package GST',
+            'rate' => 5,
+            'hsn_sac' => '998552',
+            'is_default' => '1',
+        ])->assertRedirect('/settings');
+
+        $rule = GstRule::firstOrFail();
+        $this->assertTrue($rule->is_default);
+
+        $this->actingAs($this->user)->post('/invoices', [
+            'invoice_number' => 'INV-GST-001',
+            'booking_id' => $booking->id,
+            'invoice_date' => '2026-12-16',
+            'items' => [
+                ['description' => 'Goa Tour Package', 'qty' => 1, 'rate' => 10000, 'remarks' => ''],
+            ],
+            'discount' => 0,
+        ])->assertRedirect('/invoices');
+
+        $invoice = Invoice::where('invoice_number', 'INV-GST-001')->firstOrFail();
+        $this->assertEquals(10500.0, (float) $invoice->invoice_amount);
+
+        $breakdown = CrmFormat::invoiceTaxBreakdown($invoice);
+        $this->assertEquals(10000.0, $breakdown['base_amount']);
+        $this->assertEquals(5.0, $breakdown['gst_rate']);
+        $this->assertEquals(500.0, $breakdown['gst_amount']);
+        $this->assertEquals(10500.0, $breakdown['total_amount']);
+
+        $this->actingAs($this->user)->get('/invoices')
+            ->assertOk()
+            ->assertSee('Invoice Amount')
+            ->assertSee('GST')
+            ->assertSee('Total Amount')
+            ->assertSee('₹10,000.00')
+            ->assertSee('₹500.00')
+            ->assertSee('₹10,500.00');
+
+        $this->actingAs($this->user)->get("/invoices/{$invoice->id}/print")
+            ->assertOk()
+            ->assertSee('GST (Tour Package GST 5%)')
+            ->assertSee('₹500.00')
+            ->assertSee('₹10,500.00');
     }
 }

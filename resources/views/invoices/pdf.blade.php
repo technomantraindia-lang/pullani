@@ -167,7 +167,11 @@ body {
 <img class="invoice-logo" src="{{ $logoSrc }}" alt="Pullani Holidays">
 @endif
 <div class="tag">TRAVEL &amp; HOLIDAY SERVICES</div>
-<p class="small">Website: www.pullaniholidays.com<br>Email: pullaniholidays@gmail.com<br>Phone: 9960000083, 8669992866, 02532945055<br>Address: 280/281, Second Floor, Viraj Trade Centre, Jail Road, Nashik Road, Nashik</p>
+<p class="small">Website: www.pullaniholidays.com<br>Email: pullaniholidays@gmail.com<br>Phone: 9960000083, 8669992866, 02532945055<br>Address: 280/281, Second Floor, Viraj Trade Centre, Jail Road, Nashik Road, Nashik
+@if(!empty($taxSetting?->seller_gstin))
+<br><b>GSTIN:</b> {{ $taxSetting->seller_gstin }} ({{ $taxSetting->seller_state ?: 'Maharashtra' }} - {{ $taxSetting->seller_state_code ?: '27' }})
+@endif
+</p>
 </td>
 <td style="width:38%;text-align:right">
 <div class="invoice-title">INVOICE</div>
@@ -231,6 +235,10 @@ $amount = (float) ($x['amount'] ?? ((float) ($x['qty'] ?? 0) * $rate));
 <table class="totals">
 <tr><td>Subtotal</td><td class="num">{{ CrmFormat::money($subtotal) }}</td></tr>
 <tr><td>Discount</td><td class="num">{{ CrmFormat::money($discount) }}</td></tr>
+@if(($gstAmount ?? 0) > 0 || ($gstRate ?? 0) > 0)
+<tr><td>Taxable / Invoice Amount</td><td class="num">{{ CrmFormat::money($taxableAmount ?? ($subtotal - $discount)) }}</td></tr>
+<tr><td>GST ({{ !empty($gstRuleName) ? $gstRuleName.' ' : '' }}{{ number_format((float) $gstRate, (float) $gstRate == (int) $gstRate ? 0 : 2) }}%)</td><td class="num">{{ CrmFormat::money($gstAmount ?? 0) }}</td></tr>
+@endif
 <tr class="grand"><td>Grand Total</td><td class="num">{{ CrmFormat::money($grand) }}</td></tr>
 </table>
 </td>

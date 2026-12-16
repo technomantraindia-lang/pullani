@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\CrmTaxSetting;
+use App\Models\GstRule;
 use App\Models\Invoice;
 use App\Support\CrmFormat;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -17,8 +19,10 @@ class InvoiceController extends Controller
     {
         $invoices = Invoice::with(['booking', 'customer'])->orderByDesc('created_at')->get();
         $bookings = Booking::with('customer')->orderByDesc('created_at')->get();
+        $gstRules = GstRule::where('is_active', true)->orderByDesc('is_default')->orderBy('rate')->get();
+        $taxSetting = CrmTaxSetting::first();
 
-        return view('invoices.index', compact('invoices', 'bookings'));
+        return view('invoices.index', compact('invoices', 'bookings', 'gstRules', 'taxSetting'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -77,6 +81,7 @@ class InvoiceController extends Controller
 
         $parsed = CrmFormat::parseInvoiceDescription($invoice->description);
         $meta = CrmFormat::parseInvoiceNotes($invoice->notes);
+        $taxBreakdown = CrmFormat::invoiceTaxBreakdown($invoice);
 
         $items = ! empty($parsed['items'])
             ? $parsed['items']
@@ -93,9 +98,15 @@ class InvoiceController extends Controller
             return $sum + (float) $amt;
         }, 0.0);
 
-        $discount = (float) ($meta['discount'] ?? $parsed['discount'] ?? 0);
-        $grand = max(0, (float) ($invoice->invoice_amount ?? ($subtotal - $discount)));
+        $discount = (float) ($taxBreakdown['discount'] ?? 0);
+        $taxableAmount = (float) $taxBreakdown['base_amount'];
+        $gstRate = (float) $taxBreakdown['gst_rate'];
+        $gstAmount = (float) $taxBreakdown['gst_amount'];
+        $gstRuleName = $taxBreakdown['gst_rule_name'];
+        $gstSac = $taxBreakdown['gst_hsn_sac'];
+        $grand = max(0, (float) ($invoice->invoice_amount ?? ($taxableAmount + $gstAmount)));
         $bookingPaid = $booking ? (float) $booking->payments->sum('amount') : 0.0;
+        $taxSetting = CrmTaxSetting::first();
 
         return compact(
             'invoice',
@@ -104,9 +115,15 @@ class InvoiceController extends Controller
             'items',
             'subtotal',
             'discount',
+            'taxableAmount',
+            'gstRate',
+            'gstAmount',
+            'gstRuleName',
+            'gstSac',
             'grand',
             'meta',
             'bookingPaid',
+            'taxSetting',
         );
     }
 
@@ -150,6 +167,23 @@ class InvoiceController extends Controller
             return ['error' => 'Discount cannot exceed subtotal'];
         }
 
+        $taxableAmount = max(0.0, round($subtotal - $discount, 2));
+        $taxSetting = CrmTaxSetting::first();
+
+        $gstRule = null;
+        if ($request->has('gst_rule_id')) {
+            $ruleId = trim((string) $request->input('gst_rule_id', ''));
+            if ($ruleId !== '' && $ruleId !== '0') {
+                $gstRule = GstRule::find($ruleId);
+            }
+        } elseif ($taxSetting?->gst_enabled) {
+            $gstRule = GstRule::where('is_active', true)->where('is_default', true)->first();
+        }
+
+        $gstRate = $gstRule ? (float) $gstRule->rate : 0.0;
+        $gstAmount = round(($taxableAmount * $gstRate) / 100, 2);
+        $grandTotal = round($taxableAmount + $gstAmount, 2);
+
         $booking = Booking::findOrFail($validated['booking_id']);
 
         return [
@@ -157,19 +191,31 @@ class InvoiceController extends Controller
             'booking_id' => $booking->id,
             'customer_id' => $booking->customer_id,
             'invoice_date' => $validated['invoice_date'],
-            'due_date' => $validated['due_date'] ?: null,
+            'due_date' => ! empty($validated['due_date']) ? $validated['due_date'] : null,
             'description' => 'PHINV1:'.json_encode([
                 'items' => $items,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
+                'taxable_amount' => $taxableAmount,
+                'gst_rule_id' => $gstRule?->id,
+                'gst_rule_name' => $gstRule?->name ?? '',
+                'gst_hsn_sac' => $gstRule?->hsn_sac ?? '',
+                'gst_rate' => $gstRate,
+                'gst_amount' => $gstAmount,
             ]),
             'notes' => 'PHMETA1:'.json_encode([
                 'discount' => $discount,
+                'taxable_amount' => $taxableAmount,
+                'gst_rule_id' => $gstRule?->id,
+                'gst_rule_name' => $gstRule?->name ?? '',
+                'gst_hsn_sac' => $gstRule?->hsn_sac ?? '',
+                'gst_rate' => $gstRate,
+                'gst_amount' => $gstAmount,
                 'payment_mode' => trim((string) $request->input('payment_mode', '')),
                 'transaction_reference' => trim((string) $request->input('transaction_reference', '')),
                 'additional_notes' => trim((string) $request->input('additional_notes', '')),
             ]),
-            'invoice_amount' => max(0, $subtotal - $discount),
+            'invoice_amount' => $grandTotal,
         ];
     }
 }

@@ -42,7 +42,9 @@
 <th>Date</th>
 <th>Customer</th>
 <th>Booking</th>
-<th>Amount</th>
+<th class="right">Invoice Amount</th>
+<th>GST</th>
+<th class="right">Total Amount</th>
 <th>Actions</th>
 </tr>
 </thead>
@@ -51,13 +53,25 @@
 @php
 $customer = $r->customer ?? $r->booking?->customer;
 $waUrl = CrmFormat::whatsappUrl($customer?->phone, CrmFormat::invoiceWhatsappText($r));
+$taxInfo = CrmFormat::invoiceTaxBreakdown($r);
+$gstRateLabel = $taxInfo['gst_rate'] > 0
+    ? number_format($taxInfo['gst_rate'], $taxInfo['gst_rate'] == (int) $taxInfo['gst_rate'] ? 0 : 2).'%'
+    : '';
 @endphp
 <tr data-search="{{ strtolower(json_encode($r).' '.($customer?->full_name ?? '').' '.($r->booking?->referenceLabel() ?? '')) }}">
 <td><b>{{ $r->invoice_number }}</b></td>
 <td>{{ $r->invoice_date }}</td>
 <td>{{ $customer?->full_name ?? 'Unknown customer' }}</td>
 <td>{{ $r->booking ? $r->booking->referenceLabel() : '' }}</td>
-<td><b>{{ CrmFormat::money($r->invoice_amount) }}</b></td>
+<td class="right">{{ CrmFormat::money($taxInfo['base_amount']) }}</td>
+<td>
+@if($taxInfo['gst_amount'] > 0 || $taxInfo['gst_rate'] > 0)
+<span class="pill s-confirmed">{{ $gstRateLabel }} &middot; {{ CrmFormat::money($taxInfo['gst_amount']) }}</span>
+@else
+<span class="muted">No GST</span>
+@endif
+</td>
+<td class="right"><b>{{ CrmFormat::money($taxInfo['total_amount']) }}</b></td>
 <td>
 <div class="actions">
 <button type="button" class="btn secondary small" onclick='window.openForm("invoices", @json($r))'>Edit</button>

@@ -4,6 +4,8 @@ $modalCustomers = ($customers ?? collect())->map(fn($c) => ['id' => $c->id, 'ful
 $modalPackages = ($packages ?? collect())->map(fn($p) => ['id' => $p->id, 'package_name' => $p->package_name])->values();
 $modalBookings = ($bookings ?? collect())->map(fn($b) => ['id' => $b->id, 'label' => $b->referenceLabel()])->values();
 $modalVendors = ($vendors ?? collect())->map(fn($v) => ['id' => $v->id, 'vendor_name' => $v->vendor_name])->values();
+$modalGstRules = ($gstRules ?? collect())->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'rate' => (float) $g->rate, 'hsn_sac' => $g->hsn_sac, 'is_default' => (bool) $g->is_default])->values();
+$modalGstEnabled = (bool) ($taxSetting?->gst_enabled ?? false);
 @endphp
 <script>
 window.CRM_CSRF = @json($csrf);
@@ -13,6 +15,8 @@ window.CRM_LOOKUPS = {
   bookings: @json($modalBookings),
   vendors: @json($modalVendors)
 };
+window.CRM_GST_RULES = @json($modalGstRules);
+window.CRM_GST_ENABLED = @json($modalGstEnabled);
 window.CRM_ROUTES = {
   leads: @json(route('leads.store')),
   customers: @json(route('customers.store')),
@@ -154,6 +158,13 @@ window.openForm = (t, record = null, redirectUrl = '') => {
     const items = parsed.items?.length ? [...parsed.items] : [{description: r?.description || '', qty: 1, rate: Number(r?.invoice_amount || 0), remarks: ''}];
     while (items.length < 6) items.push({description: '', qty: '', rate: '', remarks: ''});
 
+    const gstRules = Array.isArray(window.CRM_GST_RULES) ? window.CRM_GST_RULES : [];
+    const defaultRule = window.CRM_GST_ENABLED ? gstRules.find(g => g.is_default) : null;
+    const selectedGstId = r ? String(meta.gst_rule_id || parsed.gst_rule_id || '') : (defaultRule ? String(defaultRule.id) : '');
+    const gstOptions = [`<option value="" ${selectedGstId === '' ? 'selected' : ''}>No GST (0%)</option>`]
+      .concat(gstRules.map(g => `<option value="${esc(g.id)}" data-rate="${g.rate}" ${String(g.id) === selectedGstId ? 'selected' : ''}>${esc(g.name)} (${g.rate}%)${g.is_default ? ' — Default' : ''}</option>`))
+      .join('');
+
     const body = `<form id="recordForm" method="POST" action="${esc(action)}">
       <input type="hidden" name="_token" value="${esc(window.CRM_CSRF)}">${methodField}${redirectField}
       <div class="modal-scroll">
@@ -169,14 +180,18 @@ window.openForm = (t, record = null, redirectUrl = '') => {
           </table>
         </div>
         <div class="formgrid">
-          <div class="modal-section">Discount &amp; Payment Details</div>
+          <div class="modal-section">Discount, GST &amp; Payment Details</div>
           <div class="field"><label>Discount (₹)</label><input id="inv_discount" name="discount" type="number" min="0" step="0.01" value="${Number(meta.discount || parsed.discount || 0)}"></div>
+          <div class="field"><label>GST Rule</label><select id="inv_gst_rule_id" name="gst_rule_id">${gstOptions}</select></div>
           <div class="field"><label>Payment Mode</label><select id="inv_payment_mode" name="payment_mode">${['','RTGS / NEFT / UPI','Cash','Card','Cheque','Other'].map(x => `<option value="${esc(x)}" ${meta.payment_mode === x ? 'selected' : ''}>${esc(x || 'Select mode…')}</option>`).join('')}</select></div>
           <div class="field"><label>Transaction Reference</label><input id="inv_transaction_reference" name="transaction_reference" value="${esc(meta.transaction_reference || '')}" placeholder="UTR / Ref No."></div>
-          <div class="field"><label>Additional Notes</label><input id="inv_additional_notes" name="additional_notes" value="${esc(meta.additional_notes || '')}" placeholder="Optional note"></div>
+          <div class="field span2"><label>Additional Notes</label><input id="inv_additional_notes" name="additional_notes" value="${esc(meta.additional_notes || '')}" placeholder="Optional note"></div>
         </div>
         <div class="invoice-preview-bar">
-          <div><b>Invoice Total</b><div class="muted" style="font-size:12px">Subtotal less discount stored with the linked booking</div></div>
+          <div>
+            <b>Total Invoice Amount</b>
+            <div class="muted" id="invoiceBreakdownPreview" style="font-size:12px">Base: ${money(0)} &middot; GST: ${money(0)}</div>
+          </div>
           <strong id="invoiceTotalPreview">${money(r?.invoice_amount || 0)}</strong>
         </div>
         <div id="formMsg"></div>
@@ -194,10 +209,18 @@ window.openForm = (t, record = null, redirectUrl = '') => {
     const updateTotal = () => {
       let subtotal = 0;
       for (let i = 0; i < 6; i++) subtotal += Number($('inv_qty_' + i).value || 0) * Number($('inv_rate_' + i).value || 0);
-      const total = Math.max(0, subtotal - Number($('inv_discount').value || 0));
-      $('invoiceTotalPreview').textContent = money(total);
+      const baseAmount = Math.max(0, subtotal - Number($('inv_discount').value || 0));
+      const gstSelect = $('inv_gst_rule_id');
+      const selectedOpt = gstSelect?.options[gstSelect.selectedIndex];
+      const gstRate = Number(selectedOpt?.getAttribute('data-rate') || 0);
+      const gstAmount = Math.round(((baseAmount * gstRate) / 100) * 100) / 100;
+      const grandTotal = Math.round((baseAmount + gstAmount) * 100) / 100;
+      $('invoiceBreakdownPreview').textContent = `Invoice Amount: ${money(baseAmount)} · GST (${gstRate}%): ${money(gstAmount)}`;
+      $('invoiceTotalPreview').textContent = money(grandTotal);
     };
+    updateTotal();
     $('recordForm').addEventListener('input', e => { if (e.target.id.startsWith('inv_')) updateTotal(); });
+    $('recordForm').addEventListener('change', e => { if (e.target.id.startsWith('inv_')) updateTotal(); });
     $('recordForm').addEventListener('submit', e => {
       let hasItem = false, subtotal = 0;
       for (let i = 0; i < 6; i++) {

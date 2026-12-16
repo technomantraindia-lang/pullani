@@ -132,6 +132,40 @@ class CrmFormat
         return [];
     }
 
+    public static function invoiceTaxBreakdown(Invoice $invoice): array
+    {
+        $parsed = self::parseInvoiceDescription($invoice->description);
+        $meta = self::parseInvoiceNotes($invoice->notes);
+
+        $gstRate = (float) ($meta['gst_rate'] ?? $parsed['gst_rate'] ?? 0);
+        $gstAmount = round((float) ($meta['gst_amount'] ?? $parsed['gst_amount'] ?? 0), 2);
+        $gstRuleId = $meta['gst_rule_id'] ?? $parsed['gst_rule_id'] ?? null;
+        $gstRuleName = (string) ($meta['gst_rule_name'] ?? $parsed['gst_rule_name'] ?? '');
+        $gstSac = (string) ($meta['gst_hsn_sac'] ?? $parsed['gst_hsn_sac'] ?? '');
+        $discount = (float) ($meta['discount'] ?? $parsed['discount'] ?? 0);
+
+        $total = (float) ($invoice->invoice_amount ?? 0);
+        if (isset($meta['taxable_amount']) || isset($parsed['taxable_amount'])) {
+            $baseAmount = (float) ($meta['taxable_amount'] ?? $parsed['taxable_amount']);
+        } else {
+            $baseAmount = max(0.0, round($total - $gstAmount, 2));
+        }
+
+        $subtotal = isset($parsed['subtotal']) ? (float) $parsed['subtotal'] : ($baseAmount + $discount);
+
+        return [
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'base_amount' => $baseAmount,
+            'gst_rule_id' => $gstRuleId,
+            'gst_rule_name' => $gstRuleName,
+            'gst_hsn_sac' => $gstSac,
+            'gst_rate' => $gstRate,
+            'gst_amount' => $gstAmount,
+            'total_amount' => $total,
+        ];
+    }
+
     public static function bookingMessage(string $type, Customer $customer, ?Booking $booking): string
     {
         $total = (float) ($booking?->final_amount ?? $booking?->total_amount ?? 0);
