@@ -83,6 +83,7 @@ $waUrl = $r->transaction_type === 'Payment to Vendor'
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="tableBody"></div>
 @endif
 </div>
 </div>

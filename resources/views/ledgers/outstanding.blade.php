@@ -107,6 +107,7 @@ $vendDueCount = collect($vendorRows)->where('outstanding_balance', '>', 0)->coun
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="custOutBody"></div>
 @endif
 </div>
 
@@ -156,6 +157,7 @@ $vendDueCount = collect($vendorRows)->where('outstanding_balance', '>', 0)->coun
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="vendOutBody"></div>
 @endif
 </div>
 @endsection

@@ -66,6 +66,7 @@
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="tableBody"></div>
 @endif
 </div>
 </div>

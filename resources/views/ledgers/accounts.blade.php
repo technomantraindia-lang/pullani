@@ -97,6 +97,7 @@ $totalCredits = collect($rows)->sum('credit');
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="allAccBody"></div>
 @endif
 </div>
 @endsection

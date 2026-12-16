@@ -162,6 +162,7 @@ $prioClass = match($r->priority) {
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="leadsTbody"></div>
 @endif
 </div>
 </div>
@@ -193,10 +194,11 @@ window.filterLeads = () => {
     const okPriority = !pr || tr.dataset.priority === pr;
     const okSearch = !q || tr.dataset.search.includes(q);
     const show = okStatus && okPriority && okSearch;
-    tr.classList.toggle('hidden', !show);
+    tr.dataset.filteredOut = show ? '0' : '1';
     if (show) visible++;
   });
   if ($('leadCountPill')) $('leadCountPill').textContent = visible + ' ' + (visible === 1 ? 'lead' : 'leads');
+  window.renderTablePage('leadsTbody', 1, 10);
 };
 </script>
 @endpush

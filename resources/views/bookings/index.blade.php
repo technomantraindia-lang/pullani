@@ -91,6 +91,7 @@ $bStatusClass = match($r->booking_status) {
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="tableBody"></div>
 @endif
 </div>
 </div>

@@ -119,7 +119,7 @@ $allDue = collect($customerSummaries)->sum('outstanding_balance');
 <th class="right">Running Balance</th>
 </tr>
 </thead>
-<tbody>
+<tbody id="customerLedgerBody">
 @forelse($entries as $x)
 <tr>
 <td>{{ CrmFormat::fmtDate($x['date']) }}</td>
@@ -147,6 +147,7 @@ $allDue = collect($customerSummaries)->sum('outstanding_balance');
 </tfoot>
 </table>
 </div>
+<div class="table-pager" data-pager-for="customerLedgerBody"></div>
 </div>
 @else
 <div class="stats">
@@ -231,6 +232,7 @@ $allDue = collect($customerSummaries)->sum('outstanding_balance');
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="ledgerSummaryBody"></div>
 @endif
 </div>
 @endif

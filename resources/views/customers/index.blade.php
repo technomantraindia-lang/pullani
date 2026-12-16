@@ -75,6 +75,7 @@ $waUrl = CrmFormat::whatsappUrl($r->phone, CrmFormat::customerWhatsappText($r));
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="tableBody"></div>
 @endif
 </div>
 </div>

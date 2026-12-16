@@ -229,14 +229,59 @@ $('closeModal').onclick = window.closeForm;
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('modal').classList.contains('hidden')) window.closeForm();
 });
+window.TABLE_PAGES = {};
+window.renderTablePage = (tbodyId, page = 1, perPage = 10) => {
+  const tbody = $(tbodyId);
+  if (!tbody) return;
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const matching = rows.filter(tr => tr.dataset.filteredOut !== '1');
+  const total = matching.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const current = Math.min(Math.max(1, page), totalPages);
+  window.TABLE_PAGES[tbodyId] = current;
+
+  const start = (current - 1) * perPage;
+  const end = start + perPage;
+
+  rows.forEach(tr => tr.classList.add('hidden'));
+  matching.forEach((tr, idx) => {
+    if (idx >= start && idx < end) tr.classList.remove('hidden');
+  });
+
+  const pager = document.querySelector(`.table-pager[data-pager-for="${tbodyId}"]`);
+  if (!pager) return;
+
+  const from = total === 0 ? 0 : start + 1;
+  const to = Math.min(end, total);
+
+  let btns = `<button type="button" class="pager-btn" ${current <= 1 ? 'disabled' : ''} onclick="window.renderTablePage('${tbodyId}', ${current - 1}, ${perPage})">&larr; Prev</button>`;
+  for (let p = 1; p <= totalPages; p++) {
+    if (totalPages > 7 && p !== 1 && p !== totalPages && Math.abs(p - current) > 1) {
+      if (p === 2 || p === totalPages - 1) btns += `<span class="muted" style="padding:0 4px">…</span>`;
+      continue;
+    }
+    btns += `<button type="button" class="pager-btn ${p === current ? 'active' : ''}" onclick="window.renderTablePage('${tbodyId}', ${p}, ${perPage})">${p}</button>`;
+  }
+  btns += `<button type="button" class="pager-btn" ${current >= totalPages ? 'disabled' : ''} onclick="window.renderTablePage('${tbodyId}', ${current + 1}, ${perPage})">Next &rarr;</button>`;
+
+  pager.innerHTML = `<div class="pager-info">Showing <b>${from}–${to}</b> of <b>${total}</b> entries (10 per page)</div><div class="pager-btns">${btns}</div>`;
+};
+
 window.filterTableRows = (inputId, tbodyId) => {
   const q = ($ (inputId)?.value || '').trim().toLowerCase();
   const tbody = $(tbodyId);
   if (!tbody) return;
   tbody.querySelectorAll('tr[data-search]').forEach(tr => {
-    tr.classList.toggle('hidden', q !== '' && !tr.dataset.search.includes(q));
+    tr.dataset.filteredOut = (q !== '' && !tr.dataset.search.includes(q)) ? '1' : '0';
   });
+  window.renderTablePage(tbodyId, 1, 10);
 };
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.table-pager[data-pager-for]').forEach(el => {
+    window.renderTablePage(el.dataset.pagerFor, 1, 10);
+  });
+});
 
 // Responsive sidebar drawer & desktop collapse
 window.toggleSidebar = () => {

@@ -117,7 +117,7 @@ if ($vendor) {
 <th class="right">Payable balance</th>
 </tr>
 </thead>
-<tbody>
+<tbody id="vendorLedgerBody">
 @foreach($rows as $r)
 <tr>
 <td><b>{{ $r['vendor_name'] }}</b></td>
@@ -133,6 +133,7 @@ if ($vendor) {
 </tbody>
 </table>
 </div>
+<div class="table-pager" data-pager-for="vendorLedgerBody"></div>
 @endif
 </div>
 </div>
