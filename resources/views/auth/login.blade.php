@@ -2,13 +2,13 @@
 
 @section('content')
 <div id="loginView" class="loginwrap">
-<svg class="login-corner-swoosh" viewBox="0 0 160 135" fill="none" aria-hidden="true">
-<path d="M0 0 H155 C112 22 44 68 0 130 Z" fill="#f97316"/>
+<svg class="login-corner-swoosh" viewBox="0 0 180 145" fill="none" aria-hidden="true">
+<path d="M0 0 H180 C124 24 46 74 0 145 Z" fill="#f97316"/>
 </svg>
 
-<svg class="login-bottom-wave" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true">
-<path d="M0 112 C420 96 860 36 1440 8 L1440 130 L0 130 Z" fill="#f97316"/>
-<path d="M0 124 C460 108 910 50 1440 20 L1440 130 L0 130 Z" fill="#0d2d52"/>
+<svg class="login-bottom-wave" viewBox="0 0 1440 165" preserveAspectRatio="none" aria-hidden="true">
+<path d="M180 165 C540 142 980 68 1440 12 L1440 165 Z" fill="#f97316"/>
+<path d="M230 165 C590 146 1020 82 1440 30 L1440 165 Z" fill="#0c3463"/>
 </svg>
 
 <div class="login-stage">
@@ -119,15 +119,15 @@ Password
 </div>
 
 <div class="login-landmarks" aria-hidden="true">
-<svg viewBox="0 0 420 70" preserveAspectRatio="none">
-<g fill="#cbd5e1" opacity="0.55">
-  <path d="M52 58 V42 H57 V38 H74 V42 H79 V58 Z M58 46 H62 V53 H58 Z M66 46 H70 V53 H66 Z M73 46 H76 V53 H73 Z"/>
-  <path d="M135 58 L143 24 L145 11 L147 24 L155 58 H149 L145 45 L141 58 Z M142 36 H148"/>
-  <path d="M210 58 V30 H214 L217 16 L220 30 H224 V58 Z M215 36 H219 V40 H215 Z"/>
-  <path d="M285 58 V36 H279 V32 H311 V36 H305 V58 H300 V36 H290 V58 Z M277 28 Q295 25 313 28 L311 31 H279 Z"/>
+<svg viewBox="0 0 420 86" preserveAspectRatio="none">
+<g fill="#94a3b8" opacity="0.58">
+  <path d="M46 68 V46 H52 V41 H74 V46 H80 V68 Z M53 51 H58 V61 H53 Z M61 51 H66 V61 H61 Z M69 51 H73 V61 H69 Z"/>
+  <path d="M132 68 L142 26 L145 10 L148 26 L158 68 H151 L145 50 L139 68 Z M141 40 H149"/>
+  <path d="M210 68 V34 H215 L218 16 L221 34 H226 V68 Z M216 41 H220 V46 H216 Z"/>
+  <path d="M288 68 V40 H281 V35 H317 V40 H310 V68 H304 V40 H294 V68 Z M278 30 Q299 26 320 30 L317 34 H281 Z"/>
 </g>
-<path d="M0 64 Q190 54 420 46 L420 70 L0 70 Z" fill="#f97316" opacity="0.92"/>
-<path d="M0 68 Q200 60 420 53 L420 70 L0 70 Z" fill="#ffffff" opacity="0.28"/>
+<path d="M0 78 Q195 66 420 56 L420 86 L0 86 Z" fill="#f97316" opacity="0.95"/>
+<path d="M0 83 Q210 73 420 64 L420 86 L0 86 Z" fill="#ffffff" opacity="0.30"/>
 </svg>
 </div>
 </section>
