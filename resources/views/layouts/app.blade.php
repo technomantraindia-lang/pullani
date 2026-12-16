@@ -114,11 +114,6 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 <span>GST Settings</span>
 </a>
 </nav>
-
-<div class="sidebar-foot">
-<span>Pullani Holidays</span>
-<span>CRM v7</span>
-</div>
 </aside>
 <main>
 <header class="top">
