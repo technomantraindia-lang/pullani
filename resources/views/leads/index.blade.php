@@ -57,20 +57,13 @@ $statusCounts = collect($leadStatuses)->mapWithKeys(fn($s) => [$s => $leads->whe
 </div>
 
 <div class="data-card">
-<div class="filter-tabs" id="leadStatusTabs">
-<button type="button" class="filter-tab active" data-status="" onclick="window.setLeadTab(this, '')">All <span class="tab-cnt">{{ $totalLeads }}</span></button>
-@foreach($leadStatuses as $st)
-<button type="button" class="filter-tab" data-status="{{ $st }}" onclick="window.setLeadTab(this, '{{ $st }}')">{{ $st }} <span class="tab-cnt">{{ $statusCounts[$st] }}</span></button>
-@endforeach
-</div>
-
 <div class="data-toolbar">
 <div class="data-toolbar-left">
 <div class="search-wrap">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
 <input class="search" id="leadFilter" placeholder="Search name, mobile, destination, source…" oninput="window.filterLeads()">
 </div>
-<select id="leadStatusFilter" onchange="window.syncLeadTab(this.value);window.filterLeads()">
+<select id="leadStatusFilter" onchange="window.filterLeads()">
 <option value="">All statuses</option>
 @foreach($leadStatuses as $st)
 <option value="{{ $st }}">{{ $st }}</option>
@@ -182,17 +175,6 @@ $prioClass = match($r->priority) {
 @push('scripts')
 @include('partials.crm-modals')
 <script>
-window.setLeadTab = (btn, status) => {
-  document.querySelectorAll('#leadStatusTabs .filter-tab').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  if ($('leadStatusFilter')) $('leadStatusFilter').value = status;
-  window.filterLeads();
-};
-window.syncLeadTab = status => {
-  document.querySelectorAll('#leadStatusTabs .filter-tab').forEach(b => {
-    b.classList.toggle('active', b.dataset.status === status);
-  });
-};
 window.filterLeads = () => {
   const q = ($('leadFilter')?.value || '').trim().toLowerCase();
   const st = $('leadStatusFilter')?.value || '';
