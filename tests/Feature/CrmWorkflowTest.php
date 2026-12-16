@@ -162,7 +162,8 @@ class CrmWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('INV-2026-001')
             ->assertSee('BANDHAN BANK')
-            ->assertSee('Forty Five Thousand Rupees Only');
+            ->assertSee('Forty Five Thousand Rupees Only')
+            ->assertSee('print-color-adjust:exact', false);
 
         $this->actingAs($this->user)->get("/invoices/{$invoice->id}/pdf")
             ->assertOk()

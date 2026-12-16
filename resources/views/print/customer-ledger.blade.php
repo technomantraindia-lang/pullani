@@ -5,13 +5,14 @@
 <meta charset="utf-8">
 <title>Customer Ledger - {{ $customer->full_name }}</title>
 <style>
+*{ -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}
 body{font:12px Arial;padding:22px;color:#17283b}
 h1{font-size:20px;margin:0 0 6px}
 p{margin:4px 0 14px;color:#526174}
 .summary{display:flex;gap:24px;margin:16px 0;font-weight:bold}
 table{border-collapse:collapse;width:100%;font-size:10px}
 th,td{border:1px solid #cbd5df;padding:6px;text-align:left;vertical-align:top}
-th{background:#edf1f5}
+th{background:#edf1f5 !important}
 .right{text-align:right;white-space:nowrap}
 .actions{margin:12px 0}
 @media print{.actions{display:none}@page{size:A4 landscape;margin:10mm}}

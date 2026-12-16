@@ -9,11 +9,12 @@ $dateCols = $dateCols ?? [];
 <meta charset="utf-8">
 <title>{{ $title }}</title>
 <style>
+*{ -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}
 body{font:13px Arial;padding:24px;color:#17283b}
 h1{font-size:20px}
 table{border-collapse:collapse;width:100%}
 th,td{border:1px solid #ddd;padding:8px;text-align:left}
-th{background:#f2f5f8}
+th{background:#f2f5f8 !important}
 @media print{button{display:none}}
 </style>
 </head>
