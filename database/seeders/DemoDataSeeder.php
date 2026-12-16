@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\Booking;
+use App\Models\CrmTaxSetting;
 use App\Models\Customer;
 use App\Models\Expense;
+use App\Models\GstRule;
 use App\Models\Invoice;
 use App\Models\Lead;
 use App\Models\Package;
@@ -206,6 +208,24 @@ class DemoDataSeeder extends Seeder
         ];
         foreach ($expenseRows as $exp) {
             Expense::create($exp + ['created_by' => $adminId]);
+        }
+
+        // 8. Demo GST Rules
+        if (! GstRule::exists()) {
+            GstRule::create(['name' => 'Tour Package GST', 'rate' => 5, 'hsn_sac' => '998552', 'is_default' => true, 'is_active' => true]);
+            GstRule::create(['name' => 'Hotel Accommodation GST', 'rate' => 12, 'hsn_sac' => '996311', 'is_default' => false, 'is_active' => true]);
+            GstRule::create(['name' => 'Service & Air Ticketing GST', 'rate' => 18, 'hsn_sac' => '998551', 'is_default' => false, 'is_active' => true]);
+        }
+
+        $tax = CrmTaxSetting::first();
+        if ($tax) {
+            $tax->update(['gst_enabled' => true]);
+        } else {
+            CrmTaxSetting::create([
+                'gst_enabled' => true,
+                'seller_state' => 'Maharashtra',
+                'seller_state_code' => '27',
+            ]);
         }
     }
 }
