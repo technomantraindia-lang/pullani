@@ -51,11 +51,7 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
 <span>Payments</span>
 </a>
-<a href="{{ route('customer-checklist.index') }}" class="{{ request()->routeIs('customer-checklist.*') ? 'active' : '' }}">
-<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-<span>Customer Checklist</span>
-</a>
-<a href="{{ route('communications.index') }}" class="{{ request()->routeIs('communications.*') ? 'active' : '' }}">
+<a href="{{ route('communications.index') }}" class="{{ request()->routeIs('communications.*', 'customer-checklist.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
 <span>Customer Communication</span>
 </a>

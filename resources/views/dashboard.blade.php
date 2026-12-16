@@ -332,7 +332,7 @@ $bStatusClass = match($b->booking_status) {
 <span class="qa-ico tone-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
 <span>Add Package</span>
 </a>
-<a href="{{ route('customer-checklist.index') }}" class="qa-tile">
+<a href="{{ route('communications.index', ['tab' => 'checklist']) }}" class="qa-tile">
 <span class="qa-ico tone-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
 <span>Travel Checklist</span>
 </a>

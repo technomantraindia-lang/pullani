@@ -234,6 +234,15 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('Cash Flow Ledger')
             ->assertSee('Internet Bill');
         $this->actingAs($this->user)->get('/income-expense/print')->assertOk();
+        $this->actingAs($this->user)->get('/communications')
+            ->assertOk()
+            ->assertSee('data-comm-tab="messages"', false)
+            ->assertSee('data-comm-tab="checklist"', false)
+            ->assertSee('id="commChecklistPane" class="hidden"', false);
+        $this->actingAs($this->user)->get('/communications?tab=checklist')
+            ->assertOk()
+            ->assertSee('id="commMessagesPane" class="hidden"', false)
+            ->assertSee('id="commChecklistPane" class=""', false);
 
         $this->actingAs($this->user)->post('/settings', [
             'gst_enabled' => '1',
