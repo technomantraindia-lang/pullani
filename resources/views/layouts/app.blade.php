@@ -159,13 +159,18 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 </button>
 <div id="userDropdown" class="user-dropdown hidden">
 <div class="user-dropdown-head">
+<div class="ud-title-row">
 <b>{{ $user->name ?: 'Pullani Admin' }}</b>
-<small>{{ $user->email }} · {{ $user->role ?? 'admin' }}</small>
+<span class="pill s-new">{{ ucfirst($user->role ?? 'admin') }}</span>
 </div>
-<a href="{{ route('settings.index') }}">⚙ GST Settings</a>
+<small>{{ $user->email }}</small>
+</div>
 <form method="POST" action="{{ route('logout') }}" style="margin:0">
 @csrf
-<button type="submit" id="logoutBtn" class="logout-item">↪ Sign out</button>
+<button type="submit" id="logoutBtn" class="logout-item">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+<span>Sign out</span>
+</button>
 </form>
 </div>
 </div>
