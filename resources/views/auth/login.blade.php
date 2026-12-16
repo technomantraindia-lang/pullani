@@ -2,13 +2,9 @@
 
 @section('content')
 <div id="loginView" class="loginwrap">
-<svg class="login-corner-swoosh" viewBox="0 0 180 145" fill="none" aria-hidden="true">
-<path d="M0 0 H180 C124 24 46 74 0 145 Z" fill="#f97316"/>
-</svg>
-
-<svg class="login-bottom-wave" viewBox="0 0 1440 165" preserveAspectRatio="none" aria-hidden="true">
-<path d="M180 165 C540 142 980 68 1440 12 L1440 165 Z" fill="#f97316"/>
-<path d="M230 165 C590 146 1020 82 1440 30 L1440 165 Z" fill="#0c3463"/>
+<svg class="login-bottom-wave" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 112 C280 92 640 124 980 92 C1210 70 1350 38 1440 12 L1440 140 L0 140 Z" fill="#f97316"/>
+<path d="M0 124 C300 106 660 132 1010 104 C1230 84 1360 56 1440 32 L1440 140 L0 140 Z" fill="#0a2f5c"/>
 </svg>
 
 <div class="login-stage">
@@ -21,8 +17,7 @@
 
 <h2 class="login-hero-title">
 Travel Business<br>
-Operations,<br>
-<span class="accent-word">Simplified.</span>
+Operations, <span class="accent-word">Simplified.</span>
 </h2>
 
 <p class="login-hero-desc">A unified CRM to manage enquiries, bookings, customers, payments and vendor operations with complete control.</p>
@@ -56,31 +51,25 @@ Operations,<br>
 </div>
 
 <section class="login">
+<div class="login-head">
 <span class="login-badge">Pullani Holidays CRM 7</span>
 <h1>Sign in to CRM</h1>
 <p class="login-sub">Access your travel business management portal</p>
+</div>
 
 <form id="loginForm" method="POST" action="{{ route('login.submit') }}">
 @csrf
 <div class="field">
-<label for="email">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>
-Email Address
-</label>
 <div class="input-ico-wrap">
 <svg class="lead-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>
-<input id="email" name="email" type="email" autocomplete="username" value="{{ old('email') }}" placeholder="admin@pullaniholidays.com" required>
+<input id="email" name="email" type="email" autocomplete="username" aria-label="Email Address" value="{{ old('email') }}" placeholder="Email Address" required>
 </div>
 </div>
 
 <div class="field">
-<label for="password">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-Password
-</label>
 <div class="input-ico-wrap">
 <svg class="lead-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-<input id="password" name="password" type="password" class="has-eye" autocomplete="current-password" placeholder="Enter password" required>
+<input id="password" name="password" type="password" class="has-eye" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
 <button type="button" class="pw-toggle" id="pwToggleBtn" aria-label="Show password" title="Show / hide password" onclick="window.toggleLoginPw()">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
 </button>
@@ -119,15 +108,20 @@ Password
 </div>
 
 <div class="login-landmarks" aria-hidden="true">
-<svg viewBox="0 0 420 86" preserveAspectRatio="none">
-<g fill="#94a3b8" opacity="0.58">
-  <path d="M46 68 V46 H52 V41 H74 V46 H80 V68 Z M53 51 H58 V61 H53 Z M61 51 H66 V61 H61 Z M69 51 H73 V61 H69 Z"/>
-  <path d="M132 68 L142 26 L145 10 L148 26 L158 68 H151 L145 50 L139 68 Z M141 40 H149"/>
-  <path d="M210 68 V34 H215 L218 16 L221 34 H226 V68 Z M216 41 H220 V46 H216 Z"/>
-  <path d="M288 68 V40 H281 V35 H317 V40 H310 V68 H304 V40 H294 V68 Z M278 30 Q299 26 320 30 L317 34 H281 Z"/>
+<svg viewBox="0 0 420 92" preserveAspectRatio="none">
+<g fill="#94a3b8" opacity="0.52">
+  <!-- Spire / Tower -->
+  <path d="M62 76 V54 H65 V48 H63 L66 38 L69 48 H67 V54 H70 V76 Z M66 28 V38"/>
+  <!-- Eiffel Tower -->
+  <path d="M118 76 L128 32 L130 14 L132 32 L142 76 H135 L130 56 L125 76 Z M126 44 H134"/>
+  <!-- Colosseum -->
+  <path d="M174 76 V52 H182 V46 H216 V52 H224 V76 Z M181 56 H186 V68 H181 Z M191 56 H196 V68 H191 Z M201 56 H206 V68 H201 Z M211 56 H216 V68 H211 Z"/>
+  <!-- Taj Mahal -->
+  <path d="M254 76 V52 H260 V46 Q276 30 292 46 V52 H298 V76 Z M245 76 V46 H249 V76 Z M303 76 V46 H307 V76 Z M276 30 V38"/>
+  <!-- Tiny Airplane -->
+  <path d="M266 26 L278 21 L274 28 L266 26 Z" fill="#64748b" opacity="0.65"/>
 </g>
-<path d="M0 78 Q195 66 420 56 L420 86 L0 86 Z" fill="#f97316" opacity="0.95"/>
-<path d="M0 83 Q210 73 420 64 L420 86 L0 86 Z" fill="#ffffff" opacity="0.30"/>
+<path d="M240 92 Q355 82 420 56 L420 92 Z" fill="#f97316"/>
 </svg>
 </div>
 </section>
