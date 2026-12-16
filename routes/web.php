@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/leads/export', [LeadController::class, 'export'])->name('leads.export');
     Route::get('/leads/print', [LeadController::class, 'print'])->name('leads.print');
     Route::post('/leads/{lead}/convert', [LeadController::class, 'convert'])->name('leads.convert');
+    Route::patch('/leads/{lead}/status', [LeadController::class, 'updateStatus'])->name('leads.status');
     Route::resource('leads', LeadController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update', 'destroy']);

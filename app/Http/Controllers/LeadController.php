@@ -55,6 +55,17 @@ class LeadController extends Controller
         return redirect()->route('leads.index')->with('success', 'Lead updated successfully.');
     }
 
+    public function updateStatus(Request $request, Lead $lead): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:New,Contacted,Interested,Quotation Sent,Follow-up,Converted,Lost'],
+        ]);
+
+        $lead->update(['status' => $validated['status']]);
+
+        return redirect()->route('leads.index')->with('success', "Lead status updated to {$validated['status']}.");
+    }
+
     public function destroy(Lead $lead): RedirectResponse
     {
         $lead->delete();

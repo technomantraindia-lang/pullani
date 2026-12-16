@@ -155,6 +155,15 @@ $prioClass = match($r->priority) {
 @method('DELETE')
 <button type="submit" class="btn danger small">Delete</button>
 </form>
+<form method="POST" action="{{ route('leads.status', $r) }}">
+@csrf
+@method('PATCH')
+<select name="status" class="status-select" aria-label="Change lead status" onchange="this.form.submit()">
+@foreach($leadStatuses as $st)
+<option value="{{ $st }}" {{ $r->status === $st ? 'selected' : '' }}>{{ $st }}</option>
+@endforeach
+</select>
+</form>
 </div>
 </td>
 </tr>

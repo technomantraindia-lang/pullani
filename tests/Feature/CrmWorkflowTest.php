@@ -78,6 +78,11 @@ class CrmWorkflowTest extends TestCase
         $lead = Lead::firstOrFail();
         $this->assertEquals('Rahul Sharma', $lead->customer_name);
 
+        $this->actingAs($this->user)->patch("/leads/{$lead->id}/status", [
+            'status' => 'Quotation Sent',
+        ])->assertRedirect('/leads');
+        $this->assertEquals('Quotation Sent', $lead->fresh()->status);
+
         $this->actingAs($this->user)->get('/leads/export')
             ->assertOk()
             ->assertHeader('Content-Type', 'text/csv; charset=utf-8');

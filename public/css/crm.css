@@ -1034,6 +1034,23 @@ tfoot th{background:#f8fafc;border-top:2px solid var(--line);font-size:13px;colo
 
 .actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .actions form{margin:0;display:inline}
+.status-select{
+  height:30px;
+  padding:0 8px;
+  border-radius:8px;
+  border:1px solid #cbd5e1;
+  background:#fff;
+  color:var(--navy);
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  transition:border-color .14s ease,box-shadow .14s ease;
+}
+.status-select:focus{
+  outline:none;
+  border-color:var(--orange);
+  box-shadow:0 0 0 3px rgba(239,139,44,.16);
+}
 .empty{padding:38px 20px;text-align:center;color:var(--muted);font-weight:500}
 .empty-box{
   padding:42px 24px;
