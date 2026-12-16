@@ -110,20 +110,51 @@ Operations, <span class="accent-word">Simplified.</span>
 </div>
 
 <div class="login-landmarks" aria-hidden="true">
-<svg viewBox="0 0 420 92" preserveAspectRatio="none">
-<g fill="#94a3b8" opacity="0.52">
-  <!-- Spire / Tower -->
-  <path d="M62 76 V54 H65 V48 H63 L66 38 L69 48 H67 V54 H70 V76 Z M66 28 V38"/>
-  <!-- Eiffel Tower -->
-  <path d="M118 76 L128 32 L130 14 L132 32 L142 76 H135 L130 56 L125 76 Z M126 44 H134"/>
-  <!-- Colosseum -->
-  <path d="M174 76 V52 H182 V46 H216 V52 H224 V76 Z M181 56 H186 V68 H181 Z M191 56 H196 V68 H191 Z M201 56 H206 V68 H201 Z M211 56 H216 V68 H211 Z"/>
-  <!-- Taj Mahal -->
-  <path d="M254 76 V52 H260 V46 Q276 30 292 46 V52 H298 V76 Z M245 76 V46 H249 V76 Z M303 76 V46 H307 V76 Z M276 30 V38"/>
-  <!-- Tiny Airplane -->
-  <path d="M266 26 L278 21 L274 28 L266 26 Z" fill="#64748b" opacity="0.65"/>
+<svg viewBox="0 0 420 94" preserveAspectRatio="xMidYMax slice">
+<defs>
+  <linearGradient id="skyFade" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.32"/>
+    <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.62"/>
+  </linearGradient>
+</defs>
+
+<!-- Soft ground mist -->
+<path d="M0 82 Q210 75 420 82 L420 94 L0 94 Z" fill="#e2e8f0" opacity="0.55"/>
+
+<!-- Detailed Architectural Skyline Silhouettes -->
+<g fill="url(#skyFade)">
+  <!-- Big Ben Clock Tower -->
+  <path fill-rule="evenodd" d="M54 20 L57 12 L60 20 L61 33 H63 V53 H62 V82 H52 V53 H51 V33 H53 Z M57 38 A3.2 3.2 0 1 0 57 44.4 A3.2 3.2 0 1 0 57 38 Z"/>
+
+  <!-- Cityscape & Ferris Wheel -->
+  <rect x="73" y="59" width="8" height="23" rx="1"/>
+  <rect x="83" y="51" width="9" height="31" rx="1"/>
+  <circle cx="108" cy="59" r="11.5" fill="none" stroke="#94a3b8" stroke-opacity="0.48" stroke-width="1.4"/>
+  <circle cx="108" cy="59" r="2" fill="#94a3b8" opacity="0.5"/>
+  <path d="M108 59 L101 82 M108 59 L115 82 M98 59 H118 M108 48 V70" stroke="#94a3b8" stroke-opacity="0.38" stroke-width="0.9"/>
+
+  <!-- Eiffel Tower with lattice cutouts -->
+  <path fill-rule="evenodd" d="M156 12 L157 12 L158.5 29 C161 46 167 64 176 82 H169.5 C166 73 161 68 156.5 68 C152 68 147 73 143.5 82 H137 C146 64 152 46 154.5 29 Z M153.2 44 H159.8 L161.8 54 H151.2 Z M150.5 58 H162.5 L165 65 H148 Z"/>
+  <rect x="148.5" y="54" width="16" height="2.2" rx="1"/>
+  <rect x="151.5" y="40" width="10" height="1.8" rx="0.9"/>
+
+  <!-- Colosseum with real curved arches -->
+  <path fill-rule="evenodd" d="M196 47 C210 45 224 45 236 49 L246 53 V82 H196 Z M201 54 A2.6 2.6 0 0 1 206.2 54 V62 H201 Z M210 53 A2.6 2.6 0 0 1 215.2 53 V62 H210 Z M219 53 A2.6 2.6 0 0 1 224.2 53 V62 H219 Z M228 54 A2.6 2.6 0 0 1 233.2 54 V62 H228 Z M201 68 A2.6 2.6 0 0 1 206.2 68 V77 H201 Z M210 68 A2.6 2.6 0 0 1 215.2 68 V77 H210 Z M219 68 A2.6 2.6 0 0 1 224.2 68 V77 H219 Z M228 68 A2.6 2.6 0 0 1 233.2 68 V77 H228 Z M237 68 A2.4 2.4 0 0 1 241.8 68 V77 H237 Z"/>
+
+  <!-- Taj Mahal with dome, chhatris & 4 minarets -->
+  <path fill-rule="evenodd" d="M298 24 L299.2 29 C308 34 311 42 308 49 H322 V55 H328 V82 H270 V55 H276 V49 H290 C287 42 290 34 298.8 29 Z M293 82 V64 C293 59 305 59 305 64 V82 Z"/>
+  <path d="M261 82 V49 H264.5 V82 Z M262.7 45 L260.5 49 H265 Z"/>
+  <path d="M333.5 82 V49 H337 V82 Z M335.2 45 L333 49 H337.5 Z"/>
+  <path d="M280 49 Q283 43 286 49 Z M312 49 Q315 43 318 49 Z"/>
 </g>
-<path d="M240 92 Q355 82 420 56 L420 92 Z" fill="#f97316"/>
+
+<!-- Flight Trail + Airplane -->
+<path d="M238 35 Q286 27 328 17" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.55"/>
+<path d="M331 16 L343 11 L338 19 L335 17 L332 20 Z" fill="#64748b" opacity="0.58"/>
+
+<!-- Subtle Bottom-Right Orange Curve Accent -->
+<path d="M235 94 Q345 86 420 62 L420 94 Z" fill="#f97316" opacity="0.92"/>
+<path d="M280 94 Q368 88 420 71 L420 94 Z" fill="#ffffff" opacity="0.22"/>
 </svg>
 </div>
 </section>
