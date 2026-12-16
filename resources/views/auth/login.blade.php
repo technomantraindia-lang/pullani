@@ -6,12 +6,11 @@
 <aside class="login-visual">
 <div class="login-brand-pill">
 <img src="{{ asset('images/pullani-logo.png') }}" alt="Pullani Holidays">
-<span>WE PLAN. YOU EXPLORE. YOU MAKE MEMORIES.</span>
 </div>
 
 <div class="login-visual-copy">
-<h2>Travel Operations, Simplified.</h2>
-<p>Manage enquiries, confirmed bookings, GST invoices, vendor payouts, and customer communication from one central CRM.</p>
+<h2>Think 5 Star.<br>Plan Effortlessly.</h2>
+<p>Manage enquiries, bookings, GST invoices, vendor payouts, and customer communication in one unified travel CRM.</p>
 </div>
 
 <div class="login-perks">
