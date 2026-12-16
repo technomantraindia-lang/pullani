@@ -126,6 +126,17 @@ textarea{min-height:78px;resize:vertical}
 }
 .btn.danger:hover{background:#fee2e2;box-shadow:none}
 .btn.small{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn.btn-icon{
+  width:32px;
+  height:32px;
+  padding:0;
+  border-radius:9px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.btn.btn-icon svg{width:15px;height:15px;display:block}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 .muted{color:var(--muted)}
 
@@ -1074,6 +1085,7 @@ tr:last-child td{border-bottom:0}
 tfoot th{background:#f8fafc;border-top:2px solid var(--line);font-size:13px;color:var(--navy)}
 
 .actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+td .actions{flex-wrap:nowrap}
 .actions form{margin:0;display:inline}
 .status-select{
   height:30px;

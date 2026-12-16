@@ -159,7 +159,7 @@ Set as default GST rule for new invoices
 <form method="POST" action="{{ route('settings.gst-rules.destroy', $rule) }}" onsubmit="return confirm('Delete GST rule {{ $rule->name }}?')">
 @csrf
 @method('DELETE')
-<button type="submit" class="btn danger small">Delete</button>
+<button type="submit" class="btn danger btn-icon" title="Delete rule" aria-label="Delete rule"><x-action-icon name="delete" /></button>
 </form>
 </div>
 </td>

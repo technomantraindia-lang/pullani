@@ -62,16 +62,16 @@ $waUrl = CrmFormat::whatsappUrl($customer?->phone, CrmFormat::paymentWhatsappTex
 <td>{{ $r->transaction_reference ?: '—' }}</td>
 <td>
 <div class="actions">
-<button type="button" class="btn secondary small" onclick='window.openForm("payments", @json($r))'>Edit</button>
+<button type="button" class="btn secondary btn-icon" title="Edit payment" aria-label="Edit payment" onclick='window.openForm("payments", @json($r))'><x-action-icon name="edit" /></button>
 @if($waUrl)
-<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn small">WhatsApp</a>
+<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn whatsapp btn-icon" title="Send receipt on WhatsApp" aria-label="Send receipt on WhatsApp"><x-action-icon name="whatsapp" /></a>
 @else
-<button type="button" class="btn small" onclick="alert('This customer has no valid mobile number saved.')">WhatsApp</button>
+<button type="button" class="btn whatsapp btn-icon" title="Send receipt on WhatsApp" aria-label="Send receipt on WhatsApp" onclick="alert('This customer has no valid mobile number saved.')"><x-action-icon name="whatsapp" /></button>
 @endif
 <form method="POST" action="{{ route('payments.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf
 @method('DELETE')
-<button type="submit" class="btn danger small">Delete</button>
+<button type="submit" class="btn danger btn-icon" title="Delete payment" aria-label="Delete payment"><x-action-icon name="delete" /></button>
 </form>
 </div>
 </td>

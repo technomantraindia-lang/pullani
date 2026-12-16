@@ -58,11 +58,11 @@
 <td>{{ $r->reference ?: '—' }}</td>
 <td>
 <div class="actions">
-<button type="button" class="btn secondary small" onclick='window.openForm("expenses", @json($r))'>Edit</button>
+<button type="button" class="btn secondary btn-icon" title="Edit expense" aria-label="Edit expense" onclick='window.openForm("expenses", @json($r))'><x-action-icon name="edit" /></button>
 <form method="POST" action="{{ route('expenses.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf
 @method('DELETE')
-<button type="submit" class="btn danger small">Delete</button>
+<button type="submit" class="btn danger btn-icon" title="Delete expense" aria-label="Delete expense"><x-action-icon name="delete" /></button>
 </form>
 </div>
 </td>

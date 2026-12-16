@@ -143,7 +143,7 @@ $prioClass = match($r->priority) {
 <td>{{ $r->next_follow_up ?: '—' }}</td>
 <td>
 <div class="actions">
-<button type="button" class="btn secondary small" onclick='window.openForm("leads", @json($r))'>Edit</button>
+<button type="button" class="btn secondary btn-icon" title="Edit lead" aria-label="Edit lead" onclick='window.openForm("leads", @json($r))'><x-action-icon name="edit" /></button>
 @if($r->status !== 'Converted')
 <form method="POST" action="{{ route('leads.convert', $r) }}" onsubmit="return confirm('Convert this lead into a customer and a new booking?')">
 @csrf
@@ -153,7 +153,7 @@ $prioClass = match($r->priority) {
 <form method="POST" action="{{ route('leads.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf
 @method('DELETE')
-<button type="submit" class="btn danger small">Delete</button>
+<button type="submit" class="btn danger btn-icon" title="Delete lead" aria-label="Delete lead"><x-action-icon name="delete" /></button>
 </form>
 @if($r->status !== 'Converted')
 <form method="POST" action="{{ route('leads.status', $r) }}">
