@@ -304,6 +304,22 @@ class CrmWorkflowTest extends TestCase
             'booking_id' => $booking->id,
             'customer_id' => $customer->id,
             'invoice_date' => '2026-12-16',
+            'description' => 'PHINV1:'.json_encode([
+                'items' => [['description' => 'Bali Honeymoon Special', 'qty' => 1, 'rate' => 100000, 'amount' => 100000]],
+                'subtotal' => 100000,
+                'discount' => 0,
+                'taxable_amount' => 100000,
+                'gst_rule_name' => 'Tour Package GST',
+                'gst_rate' => 5,
+                'gst_amount' => 5000,
+            ]),
+            'notes' => 'PHMETA1:'.json_encode([
+                'discount' => 0,
+                'taxable_amount' => 100000,
+                'gst_rule_name' => 'Tour Package GST',
+                'gst_rate' => 5,
+                'gst_amount' => 5000,
+            ]),
             'invoice_amount' => 105000,
         ]);
 
@@ -315,6 +331,8 @@ class CrmWorkflowTest extends TestCase
         $this->assertStringContainsString('Invoice No.: INV-WA-001', $msg);
         $this->assertStringContainsString('Package: Bali Honeymoon Special', $msg);
         $this->assertStringContainsString('Travel Dates: 2027-01-10 to 2027-01-15', $msg);
+        $this->assertStringContainsString('Invoice Amount: ₹1,00,000.00', $msg);
+        $this->assertStringContainsString('GST (Tour Package GST 5%): ₹5,000.00', $msg);
         $this->assertStringContainsString('Total Invoice Amount: ₹1,05,000.00', $msg);
         $this->assertStringContainsString('Amount Received: ₹40,000.00', $msg);
         $this->assertStringContainsString('Outstanding Balance: ₹65,000.00', $msg);
@@ -332,6 +350,9 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('og:title', false)
             ->assertSee('og:image', false)
             ->assertSee('Invoice INV-WA-001 (PDF)')
+            ->assertSee('Taxable / Invoice Amount')
+            ->assertSee('GST (Tour Package GST 5%)')
+            ->assertSee('₹5,000.00')
             ->assertSee('Download PDF');
 
         $pdfShareUrl = URL::signedRoute('invoices.public-pdf', $invoice, absolute: false);

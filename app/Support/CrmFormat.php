@@ -224,9 +224,22 @@ class CrmFormat
             $travelDates = 'To be confirmed';
         }
 
+        $taxBreakdown = self::invoiceTaxBreakdown($invoice);
+        $baseAmount = (float) $taxBreakdown['base_amount'];
+        $gstRate = (float) $taxBreakdown['gst_rate'];
+        $gstAmount = (float) $taxBreakdown['gst_amount'];
+        $gstRuleName = trim((string) $taxBreakdown['gst_rule_name']);
         $totalAmount = (float) ($invoice->invoice_amount ?? 0);
         $receivedAmount = $booking ? (float) $booking->payments()->sum('amount') : 0.0;
         $balanceAmount = max(0.0, $totalAmount - $receivedAmount);
+
+        $gstRateLabel = $gstRate > 0
+            ? number_format($gstRate, $gstRate == (int) $gstRate ? 0 : 2).'%'
+            : '0%';
+        $gstTextLines = ($gstRate > 0 || $gstAmount > 0)
+            ? 'Invoice Amount: '.self::money($baseAmount)."\n"
+                .'GST ('.($gstRuleName !== '' ? $gstRuleName.' ' : '')."{$gstRateLabel}): ".self::money($gstAmount)."\n"
+            : '';
 
         $invoiceNo = $invoice->invoice_number ?: '—';
         $invoiceDate = $invoice->invoice_date ?: '—';
@@ -246,6 +259,7 @@ class CrmFormat
             ."Invoice Date: {$invoiceDate}\n"
             ."Package: {$packageName}\n"
             ."Travel Dates: {$travelDates}\n\n"
+            .$gstTextLines
             .'Total Invoice Amount: '.self::money($totalAmount)."\n"
             .'Amount Received: '.self::money($receivedAmount)."\n"
             .'Outstanding Balance: '.self::money($balanceAmount)."\n\n"

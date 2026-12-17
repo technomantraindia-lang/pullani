@@ -4,8 +4,10 @@ $modalCustomers = ($customers ?? collect())->map(fn($c) => ['id' => $c->id, 'ful
 $modalPackages = ($packages ?? collect())->map(fn($p) => ['id' => $p->id, 'package_name' => $p->package_name])->values();
 $modalBookings = ($bookings ?? collect())->map(fn($b) => ['id' => $b->id, 'label' => $b->referenceLabel()])->values();
 $modalVendors = ($vendors ?? collect())->map(fn($v) => ['id' => $v->id, 'vendor_name' => $v->vendor_name])->values();
-$modalGstRules = ($gstRules ?? collect())->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'rate' => (float) $g->rate, 'hsn_sac' => $g->hsn_sac, 'is_default' => (bool) $g->is_default])->values();
-$modalGstEnabled = (bool) ($taxSetting?->gst_enabled ?? false);
+$modalTaxSetting = $taxSetting ?? $tax ?? \App\Models\CrmTaxSetting::first();
+$modalGstRulesCollection = $gstRules ?? \App\Models\GstRule::where('is_active', true)->orderByDesc('is_default')->orderBy('rate')->get();
+$modalGstRules = $modalGstRulesCollection->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'rate' => (float) $g->rate, 'hsn_sac' => $g->hsn_sac, 'is_default' => (bool) $g->is_default])->values();
+$modalGstEnabled = (bool) ($modalTaxSetting?->gst_enabled ?? false);
 @endphp
 <script>
 window.CRM_CSRF = @json($csrf);
