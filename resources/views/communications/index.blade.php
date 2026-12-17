@@ -226,10 +226,12 @@ $cmBookings = $bookings->map(fn($b) => [
     'package_description' => $b->package_description,
     'travel_start_date' => $b->travel_start_date,
     'travel_end_date' => $b->travel_end_date,
+    'passenger_count' => $b->passenger_count,
+    'destination' => $b->package?->destination ?: ($b->package_description ?: 'As per itinerary'),
     'final_amount' => $b->final_amount,
     'total_amount' => $b->total_amount,
 ])->values();
-$cmPayments = $payments->map(fn($p) => ['booking_id' => $p->booking_id, 'amount' => $p->amount, 'payment_date' => $p->payment_date])->values();
+$cmPayments = $payments->map(fn($p) => ['booking_id' => $p->booking_id, 'amount' => $p->amount, 'payment_date' => $p->payment_date, 'payment_method' => $p->payment_method])->values();
 @endphp
 <script>
 const CM_CUSTOMERS = @json($cmCustomers);
@@ -272,10 +274,16 @@ function messageFor(type, c, b) {
   const received = bookingPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
   const balance = Math.max(0, total - received);
   const latest = bookingPayments.sort((a, z) => (z.payment_date || '').localeCompare(a.payment_date || ''))[0];
-  const ref = b ? b.ref : '—', destination = b?.package_description || 'your holiday';
+  const latestAmount = Number(latest?.amount || 0);
+  const previousPaid = Math.max(0, received - latestAmount);
+  const travelRange = [b?.travel_start_date, b?.travel_end_date].filter(Boolean).join(' to ') || 'To be confirmed';
+  const bookingDatesDash = [b?.travel_start_date, b?.travel_end_date].filter(Boolean).join(' - ') || 'To be confirmed';
+  const ref = b ? b.ref : '—', destination = b?.package_description || 'Holiday Package';
+  const destLabel = b?.destination || destination || 'As per itinerary';
+  const travellers = b?.passenger_count || '—';
   const templates = {
-    booking_confirmation: `Dear ${c.full_name},\n\nGreetings from Pullani Holidays! Your booking ${ref} for ${destination} is recorded. Travel dates: ${b?.travel_start_date || 'To be confirmed'} to ${b?.travel_end_date || 'To be confirmed'}. Booking value: ${money(total)}. We look forward to planning a wonderful holiday for you.\n\nTHINK 5 STAR THINK PULLANI HOLIDAYS`,
-    payment_received: `Dear ${c.full_name},\n\nThank you. We confirm receipt of ${money(Number(latest?.amount || 0))} on ${latest?.payment_date || today()} towards booking ${ref}. Total booking value: ${money(total)}. Total received: ${money(received)}. Balance payable: ${money(balance)}.\n\nThank you for choosing Pullani Holidays.`,
+    booking_confirmation: `*PULLANI HOLIDAYS*\n*ISO 9001:2015 CERTIFIED COMPANY*\n*Estd. 2018*\n\n*BOOKING CONFIRMED!*\n\nDear ${c.full_name},\n\nGreetings from *PULLANI HOLIDAYS!*\n\nThank you for choosing us for your upcoming holiday. We are delighted to confirm your booking and appreciate the trust you have placed in us.\n\n*YOUR HOLIDAY JOURNEY BEGINS HERE!*\n\n*Booking Details:*\n--------------------------------\nPackage: ${destination}\nTravel Dates: ${bookingDatesDash}\nTravellers: ${travellers}\nDestination: ${destLabel}\nPackage Amount: ${money(total)}\nAmount Received: ${money(received)}\nBalance Amount: ${money(balance)}\n\n*OUR COMMITMENT TO YOU*\n\n- Carefully planned holiday experiences.\n- Quality service and professional assistance.\n- Dedicated support before and during your journey.\n- Memorable experiences with attention to every detail.\n\nOur team will keep you updated regarding hotel confirmations, flight details, travel documents and your final itinerary.\n\nThank you for making *PULLANI HOLIDAYS* a part of your travel memories.\n\n*We Plan. You Explore. You Make Memories.*\n\nWarm Regards,\n*TEAM PULLANI HOLIDAYS*\n\nPhone: +91 9960000083\nWebsite: www.pullaniholidays.com\n\n*THINK HOLIDAYS THINK PULLANI HOLIDAYS*`,
+    payment_received: `*PULLANI HOLIDAYS*\n*ISO 9001:2015 CERTIFIED COMPANY*\n*Estd. 2018*\n\n*PAYMENT RECEIVED SUCCESSFULLY!*\n\nDear ${c.full_name},\n\nGreetings from *PULLANI HOLIDAYS!*\n\nWe are pleased to confirm that we have successfully received your payment. Thank you for your payment and for choosing Pullani Holidays for your upcoming holiday.\n\n*PAYMENT DETAILS*\n--------------------------------\nCustomer Name: ${c.full_name}\nHoliday Package: ${destination}\nTravel Date: ${travelRange}\n\nPayment Received: ${money(latestAmount)}\nPayment Date: ${latest?.payment_date || today()}\nPayment Mode: ${latest?.payment_method || 'Cash / UPI / Bank Transfer'}\n\n*BOOKING ACCOUNT SUMMARY*\n--------------------------------\nTotal Package Cost: ${money(total)}\nPrevious Payments: ${money(previousPaid)}\nCurrent Payment: ${money(latestAmount)}\n\nOutstanding Balance: ${money(balance)}\n\nYour payment has been recorded in our accounts.\n\nWe truly appreciate your trust in us and look forward to creating wonderful holiday memories with you.\n\n*We Plan. You Explore. You Make Memories.*\n\nWarm Regards,\n*TEAM PULLANI HOLIDAYS*\n\nPhone: +91 9960000083\nWebsite: www.pullaniholidays.com\n\n*THINK 5 STAR THINK PULLANI HOLIDAYS*`,
     balance_due: `Dear ${c.full_name},\n\nA friendly reminder for booking ${ref} (${destination}). Booking value: ${money(total)}. Amount received: ${money(received)}. Balance payable: ${money(balance)}. Kindly arrange the balance by the agreed due date. Please contact us if you need assistance.\n\nRegards, Pullani Holidays`,
     booking_update: `Dear ${c.full_name},\n\nThis is an update regarding your Pullani Holidays booking ${ref}. Current tour details: ${destination}. Travel dates: ${b?.travel_start_date || 'TBC'} to ${b?.travel_end_date || 'TBC'}. Please contact us if you have any questions.`,
     documents: `Dear ${c.full_name},\n\nYour travel documents for booking ${ref} are ready. Please review the attached documents carefully and keep a copy accessible during your journey. Thank you for choosing Pullani Holidays.`,

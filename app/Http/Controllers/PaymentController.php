@@ -12,7 +12,7 @@ class PaymentController extends Controller
 {
     public function index(): View
     {
-        $payments = Payment::with(['booking', 'customer'])->orderByDesc('created_at')->get();
+        $payments = Payment::with(['booking.payments', 'booking.package', 'customer'])->orderByDesc('created_at')->get();
         $bookings = Booking::with('customer')->orderByDesc('created_at')->get();
 
         return view('payments.index', compact('payments', 'bookings'));

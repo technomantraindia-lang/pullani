@@ -359,6 +359,43 @@ class CrmWorkflowTest extends TestCase
         $this->get($pdfShareUrl)
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
+
+        // Payment confirmation WhatsApp text (Previous + Current + Balance)
+        $firstPayment = $booking->payments()->firstOrFail();
+        $secondPayment = $booking->payments()->create([
+            'customer_id' => $customer->id,
+            'payment_date' => '2026-12-17',
+            'amount' => 25000,
+            'payment_method' => 'Bank Transfer',
+        ]);
+        $payMsg = CrmFormat::paymentWhatsappText($secondPayment);
+        $this->assertStringContainsString('*PAYMENT RECEIVED SUCCESSFULLY!*', $payMsg);
+        $this->assertStringContainsString('*Estd. 2018*', $payMsg);
+        $this->assertStringContainsString('Customer Name: Aarav Shah', $payMsg);
+        $this->assertStringContainsString('Holiday Package: Bali Honeymoon Special', $payMsg);
+        $this->assertStringContainsString('Payment Received: ₹25,000.00', $payMsg);
+        $this->assertStringContainsString('Payment Mode: Bank Transfer', $payMsg);
+        $this->assertStringContainsString('Total Package Cost: ₹1,00,000.00', $payMsg);
+        $this->assertStringContainsString('Previous Payments: ₹40,000.00', $payMsg);
+        $this->assertStringContainsString('Current Payment: ₹25,000.00', $payMsg);
+        $this->assertStringContainsString('Outstanding Balance: ₹35,000.00', $payMsg);
+        $this->assertStringContainsString('*TEAM PULLANI HOLIDAYS*', $payMsg);
+        $this->assertNotEquals($firstPayment->id, $secondPayment->id);
+
+        // Booking confirmation WhatsApp text
+        $booking->update(['passenger_count' => 4]);
+        $bookMsg = CrmFormat::bookingMessage('booking_confirmation', $customer, $booking->fresh('payments'));
+        $this->assertStringContainsString('*BOOKING CONFIRMED!*', $bookMsg);
+        $this->assertStringContainsString('*Estd. 2018*', $bookMsg);
+        $this->assertStringContainsString('Dear Aarav Shah,', $bookMsg);
+        $this->assertStringContainsString('Package: Bali Honeymoon Special', $bookMsg);
+        $this->assertStringContainsString('Travel Dates: 2027-01-10 - 2027-01-15', $bookMsg);
+        $this->assertStringContainsString('Travellers: 4', $bookMsg);
+        $this->assertStringContainsString('Package Amount: ₹1,00,000.00', $bookMsg);
+        $this->assertStringContainsString('Amount Received: ₹65,000.00', $bookMsg);
+        $this->assertStringContainsString('Balance Amount: ₹35,000.00', $bookMsg);
+        $this->assertStringContainsString('*OUR COMMITMENT TO YOU*', $bookMsg);
+        $this->assertStringContainsString('*THINK HOLIDAYS THINK PULLANI HOLIDAYS*', $bookMsg);
     }
 
     public function test_gst_rules_apply_to_invoices_and_display_columns(): void
@@ -439,5 +476,61 @@ class CrmWorkflowTest extends TestCase
 
         $legacyInvoice->refresh();
         $this->assertEquals(21000.0, (float) $legacyInvoice->invoice_amount);
+    }
+
+    public function test_booking_inline_status_update_and_status_customized_whatsapp_messages(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Priya Nair',
+            'phone' => '9876501234',
+        ]);
+
+        $booking = Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-777',
+            'booking_date' => '2026-12-16',
+            'travel_start_date' => '2027-02-01',
+            'travel_end_date' => '2027-02-06',
+            'passenger_count' => 2,
+            'package_description' => 'Kerala Backwaters 5N/6D',
+            'total_amount' => 50000,
+            'final_amount' => 50000,
+            'balance_amount' => 50000,
+            'booking_status' => 'Enquiry',
+        ]);
+
+        $this->actingAs($this->user)->get('/bookings')
+            ->assertOk()
+            ->assertSee('name="booking_status"', false)
+            ->assertSee('action="'.route('bookings.status', $booking).'"', false)
+            ->assertSee('Send Enquiry message on WhatsApp');
+
+        $expectedHeadlines = [
+            'Enquiry' => '*HOLIDAY ENQUIRY & PACKAGE DETAILS*',
+            'Confirmed' => '*BOOKING CONFIRMED!*',
+            'On Tour' => '*HAVE A WONDERFUL JOURNEY!*',
+            'Completed' => '*WELCOME BACK FROM YOUR HOLIDAY!*',
+            'Cancelled' => '*BOOKING CANCELLATION UPDATE*',
+        ];
+
+        foreach ($expectedHeadlines as $status => $headline) {
+            $this->actingAs($this->user)->patch("/bookings/{$booking->id}/status", [
+                'booking_status' => $status,
+            ])->assertRedirect('/bookings');
+
+            $booking->refresh();
+            $this->assertSame($status, $booking->booking_status);
+
+            $text = CrmFormat::bookingStatusWhatsappText($booking);
+            $this->assertStringContainsString($headline, $text);
+            $this->assertStringContainsString('Priya Nair', $text);
+            $this->assertStringContainsString('Kerala Backwaters 5N/6D', $text);
+            $this->assertStringContainsString('*TEAM PULLANI HOLIDAYS*', $text);
+        }
+
+        // Invalid status should fail validation
+        $this->actingAs($this->user)->patch("/bookings/{$booking->id}/status", [
+            'booking_status' => 'InvalidStatus',
+        ])->assertSessionHasErrors('booking_status');
     }
 }

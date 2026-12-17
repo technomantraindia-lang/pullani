@@ -52,7 +52,7 @@
 <tbody id="tableBody">
 @foreach($bookings as $r)
 @php
-$waUrl = CrmFormat::whatsappUrl($r->customer?->phone, CrmFormat::bookingMessage('booking_confirmation', $r->customer ?? new \App\Models\Customer(['full_name' => 'Customer']), $r));
+$waUrl = CrmFormat::whatsappUrl($r->customer?->phone, CrmFormat::bookingStatusWhatsappText($r));
 $bStatusClass = match($r->booking_status) {
     'Enquiry' => 's-enquiry',
     'Confirmed' => 's-confirmed',
@@ -70,14 +70,24 @@ $bStatusClass = match($r->booking_status) {
 <td>{{ CrmFormat::money($r->final_amount) }}</td>
 <td>{{ CrmFormat::money($r->amount_received) }}</td>
 <td>{{ CrmFormat::money($r->balance_amount) }}</td>
-<td><span class="pill {{ $bStatusClass }}">{{ $r->booking_status }}</span></td>
+<td>
+<form method="POST" action="{{ route('bookings.status', $r) }}" style="margin:0">
+@csrf
+@method('PATCH')
+<select name="booking_status" class="status-select status-pill {{ $bStatusClass }}" aria-label="Change booking status" onchange="this.form.submit()">
+@foreach(['Enquiry', 'Confirmed', 'On Tour', 'Completed', 'Cancelled'] as $st)
+<option value="{{ $st }}" {{ $r->booking_status === $st ? 'selected' : '' }}>{{ $st }}</option>
+@endforeach
+</select>
+</form>
+</td>
 <td>
 <div class="actions">
 <button type="button" class="btn secondary btn-icon" title="Edit booking" aria-label="Edit booking" onclick='window.openForm("bookings", @json($r))'><x-action-icon name="edit" /></button>
 @if($waUrl)
-<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn whatsapp btn-icon" title="Send on WhatsApp" aria-label="Send on WhatsApp"><x-action-icon name="whatsapp" /></a>
+<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn whatsapp btn-icon" title="Send {{ $r->booking_status }} message on WhatsApp" aria-label="Send {{ $r->booking_status }} message on WhatsApp"><x-action-icon name="whatsapp" /></a>
 @else
-<button type="button" class="btn whatsapp btn-icon" title="Send on WhatsApp" aria-label="Send on WhatsApp" onclick="alert('This customer has no valid mobile number saved.')"><x-action-icon name="whatsapp" /></button>
+<button type="button" class="btn whatsapp btn-icon" title="Send {{ $r->booking_status }} message on WhatsApp" aria-label="Send {{ $r->booking_status }} message on WhatsApp" onclick="alert('This customer has no valid mobile number saved.')"><x-action-icon name="whatsapp" /></button>
 @endif
 <form method="POST" action="{{ route('bookings.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf

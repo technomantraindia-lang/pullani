@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('packages', PackageController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::patch('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status');
     Route::resource('bookings', BookingController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('payments', PaymentController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('vendors', VendorController::class)->only(['index', 'store', 'update', 'destroy']);

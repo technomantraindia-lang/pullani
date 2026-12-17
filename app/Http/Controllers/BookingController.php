@@ -13,7 +13,7 @@ class BookingController extends Controller
 {
     public function index(): View
     {
-        $bookings = Booking::with(['customer', 'package'])->orderByDesc('created_at')->get();
+        $bookings = Booking::with(['customer', 'package', 'payments'])->orderByDesc('created_at')->get();
         $customers = Customer::orderBy('full_name')->get();
         $packages = Package::orderBy('package_name')->get();
 
@@ -40,6 +40,18 @@ class BookingController extends Controller
         $booking->update($data);
 
         return redirect()->route('bookings.index')->with('success', 'Booking updated.');
+    }
+
+    public function updateStatus(Request $request, Booking $booking): RedirectResponse
+    {
+        $data = $request->validate([
+            'booking_status' => ['required', 'in:Enquiry,Confirmed,On Tour,Completed,Cancelled'],
+        ]);
+
+        $booking->update(['booking_status' => $data['booking_status']]);
+
+        return redirect()->route('bookings.index')
+            ->with('success', 'Booking status updated to '.$data['booking_status'].'.');
     }
 
     public function destroy(Booking $booking): RedirectResponse

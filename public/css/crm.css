@@ -1367,6 +1367,17 @@ td .actions{flex-wrap:nowrap}
   border-color:var(--orange);
   box-shadow:0 0 0 3px rgba(239,139,44,.16);
 }
+.status-select.status-pill{
+  height:30px;
+  padding:0 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+}
+.status-select.s-enquiry{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.status-select.s-ontour{background:#eef2ff;color:#4338ca;border-color:#c7d2fe}
+.status-select.s-confirmed,.status-select.s-completed{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.status-select.s-cancelled{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
 .empty{padding:38px 20px;text-align:center;color:var(--muted);font-weight:500}
 .empty-box{
   padding:42px 24px;

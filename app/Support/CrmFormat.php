@@ -179,8 +179,8 @@ class CrmFormat
         $end = $booking?->travel_end_date;
 
         return match ($type) {
-            'booking_confirmation' => "Dear {$customer->full_name},\n\nGreetings from Pullani Holidays! Your booking {$ref} for {$destination} is recorded. Travel dates: ".($start ?: 'To be confirmed').' to '.($end ?: 'To be confirmed').'. Booking value: '.self::money($total).". We look forward to planning a wonderful holiday for you.\n\nTHINK 5 STAR THINK PULLANI HOLIDAYS",
-            'payment_received' => "Dear {$customer->full_name},\n\nThank you. We confirm receipt of ".self::money($latest?->amount ?? 0).' on '.($latest?->payment_date ?: now()->toDateString())." towards booking {$ref}. Total booking value: ".self::money($total).'. Total received: '.self::money($received).'. Balance payable: '.self::money($balance).".\n\nThank you for choosing Pullani Holidays.",
+            'booking_confirmation' => self::formatBookingConfirmationText($customer, $booking),
+            'payment_received' => self::formatPaymentConfirmationText($customer, $booking, $latest),
             'balance_due' => "Dear {$customer->full_name},\n\nA friendly reminder for booking {$ref} ({$destination}). Booking value: ".self::money($total).'. Amount received: '.self::money($received).'. Balance payable: '.self::money($balance).". Kindly arrange the balance by the agreed due date. Please contact us if you need assistance.\n\nRegards, Pullani Holidays",
             'documents' => "Dear {$customer->full_name},\n\nYour travel documents for booking {$ref} are ready. Please review the attached documents carefully and keep a copy accessible during your journey. Thank you for choosing Pullani Holidays.",
             'departure' => "Dear {$customer->full_name},\n\nYour holiday is approaching! Booking reference: {$ref}. Destination: {$destination}. Travel dates: ".($start ?: 'TBC').' to '.($end ?: 'TBC').". Please review your travel documents, check-in requirements and baggage allowance before departure. Wishing you a wonderful journey!\n\nPullani Holidays",
@@ -197,12 +197,204 @@ class CrmFormat
     {
         $booking = $payment->booking;
         $customer = $payment->customer ?? $booking?->customer;
-        $total = (float) ($booking?->final_amount ?? $booking?->total_amount ?? 0);
-        $received = $booking ? (float) $booking->payments()->sum('amount') : (float) $payment->amount;
-        $balance = max(0, $total - $received);
-        $ref = $booking ? $booking->referenceLabel() : '—';
 
-        return "Dear {$customer?->full_name},\n\nThank you. We confirm receipt of ".self::money($payment->amount).' on '.($payment->payment_date ?: now()->toDateString()).' via '.($payment->payment_method ?: 'the selected payment method')." towards booking {$ref}.\nBooking value: ".self::money($total)."\nTotal received: ".self::money($received)."\nBalance payable: ".self::money($balance)."\n\nThank you for choosing Pullani Holidays.";
+        return self::formatPaymentConfirmationText($customer, $booking, $payment);
+    }
+
+    /**
+     * Build a status-customized WhatsApp message for a booking row.
+     */
+    public static function bookingStatusWhatsappText(Booking $booking): string
+    {
+        $customer = $booking->customer ?? new Customer(['full_name' => 'Customer']);
+        $status = (string) ($booking->booking_status ?: 'Enquiry');
+
+        if ($status === 'Confirmed') {
+            return self::formatBookingConfirmationText($customer, $booking);
+        }
+
+        return self::formatBookingStatusMessage($status, $customer, $booking);
+    }
+
+    /**
+     * Extract normalized booking details and payment totals for WhatsApp templates.
+     *
+     * @return array<string, mixed>
+     */
+    private static function bookingSnapshot(Customer $customer, ?Booking $booking): array
+    {
+        $travelDates = collect([$booking?->travel_start_date, $booking?->travel_end_date])
+            ->filter()
+            ->implode(' - ');
+
+        $totalAmount = (float) ($booking?->final_amount ?? $booking?->total_amount ?? 0);
+        $receivedAmount = $booking
+            ? (float) ($booking->relationLoaded('payments') ? $booking->payments->sum('amount') : $booking->payments()->sum('amount'))
+            : 0.0;
+
+        return [
+            'customerName' => $customer->full_name ?: 'Customer',
+            'packageName' => $booking?->package_description ?: $booking?->package?->package_name ?: 'Holiday Package',
+            'destination' => $booking?->package?->destination ?: ($booking?->package_description ?: 'As per itinerary'),
+            'travelDates' => $travelDates !== '' ? $travelDates : 'To be confirmed',
+            'travellers' => $booking?->passenger_count ? (string) $booking->passenger_count : '—',
+            'totalAmount' => $totalAmount,
+            'receivedAmount' => $receivedAmount,
+            'balanceAmount' => max(0.0, $totalAmount - $receivedAmount),
+            'ref' => $booking ? $booking->referenceLabel() : '—',
+        ];
+    }
+
+    private static function formatBookingStatusMessage(string $status, Customer $customer, ?Booking $booking): string
+    {
+        $s = self::bookingSnapshot($customer, $booking);
+
+        $templates = [
+            'Enquiry' => [
+                'headline' => '*HOLIDAY ENQUIRY & PACKAGE DETAILS*',
+                'intro' => "Thank you for enquiring with us for your upcoming holiday. Here are your curated package details for quick reference.",
+                'closing' => "Please let us know if you would like any customization or wish to confirm this booking with us.",
+            ],
+            'On Tour' => [
+                'headline' => '*HAVE A WONDERFUL JOURNEY!*',
+                'intro' => "We hope you are having a memorable holiday! Our team is always available to assist you throughout your trip.",
+                'closing' => "For any on-tour support, hotel/transfer coordination or urgent assistance, feel free to call or message us anytime.",
+            ],
+            'Completed' => [
+                'headline' => '*WELCOME BACK FROM YOUR HOLIDAY!*',
+                'intro' => "Thank you for travelling with Pullani Holidays. We hope you had a safe, joyful and memorable trip.",
+                'closing' => "We would love to hear your feedback and look forward to planning your next holiday soon!",
+            ],
+            'Cancelled' => [
+                'headline' => '*BOOKING CANCELLATION UPDATE*',
+                'intro' => "This is to confirm that your booking has been marked as Cancelled as per update in our records.",
+                'closing' => "Please reach out to our team for any refund/credit settlement details or if you wish to reschedule your trip.",
+            ],
+        ];
+
+        $cfg = $templates[$status] ?? [
+            'headline' => '*BOOKING STATUS UPDATE*',
+            'intro' => "Here is the latest update on your holiday booking ({$s['ref']}) - Current Status: *{$status}*.",
+            'closing' => "Please contact us if you need any assistance or have questions regarding your booking.",
+        ];
+
+        return "*PULLANI HOLIDAYS*\n"
+            ."*ISO 9001:2015 CERTIFIED COMPANY*\n"
+            ."*Estd. 2018*\n\n"
+            ."{$cfg['headline']}\n\n"
+            ."Dear {$s['customerName']},\n\n"
+            ."Greetings from *PULLANI HOLIDAYS!*\n\n"
+            ."{$cfg['intro']}\n\n"
+            ."*Booking Details:*\n"
+            ."--------------------------------\n"
+            ."Booking Ref: {$s['ref']}\n"
+            ."Status: {$status}\n"
+            ."Package: {$s['packageName']}\n"
+            ."Travel Dates: {$s['travelDates']}\n"
+            ."Travellers: {$s['travellers']}\n"
+            ."Destination: {$s['destination']}\n"
+            .'Package Amount: '.self::money($s['totalAmount'])."\n"
+            .'Amount Received: '.self::money($s['receivedAmount'])."\n"
+            .'Balance Amount: '.self::money($s['balanceAmount'])."\n\n"
+            ."{$cfg['closing']}\n\n"
+            ."*We Plan. You Explore. You Make Memories.*\n\n"
+            ."Warm Regards,\n"
+            ."*TEAM PULLANI HOLIDAYS*\n\n"
+            ."Phone: +91 9960000083\n"
+            ."Website: www.pullaniholidays.com\n\n"
+            .'*THINK HOLIDAYS THINK PULLANI HOLIDAYS*';
+    }
+
+    private static function formatBookingConfirmationText(Customer $customer, ?Booking $booking): string
+    {
+        $s = self::bookingSnapshot($customer, $booking);
+
+        return "*PULLANI HOLIDAYS*\n"
+            ."*ISO 9001:2015 CERTIFIED COMPANY*\n"
+            ."*Estd. 2018*\n\n"
+            ."*BOOKING CONFIRMED!*\n\n"
+            ."Dear {$s['customerName']},\n\n"
+            ."Greetings from *PULLANI HOLIDAYS!*\n\n"
+            ."Thank you for choosing us for your upcoming holiday. We are delighted to confirm your booking and appreciate the trust you have placed in us.\n\n"
+            ."*YOUR HOLIDAY JOURNEY BEGINS HERE!*\n\n"
+            ."*Booking Details:*\n"
+            ."--------------------------------\n"
+            ."Package: {$s['packageName']}\n"
+            ."Travel Dates: {$s['travelDates']}\n"
+            ."Travellers: {$s['travellers']}\n"
+            ."Destination: {$s['destination']}\n"
+            .'Package Amount: '.self::money($s['totalAmount'])."\n"
+            .'Amount Received: '.self::money($s['receivedAmount'])."\n"
+            .'Balance Amount: '.self::money($s['balanceAmount'])."\n\n"
+            ."*OUR COMMITMENT TO YOU*\n\n"
+            ."- Carefully planned holiday experiences.\n"
+            ."- Quality service and professional assistance.\n"
+            ."- Dedicated support before and during your journey.\n"
+            ."- Memorable experiences with attention to every detail.\n\n"
+            ."Our team will keep you updated regarding hotel confirmations, flight details, travel documents and your final itinerary.\n\n"
+            ."Thank you for making *PULLANI HOLIDAYS* a part of your travel memories.\n\n"
+            ."*We Plan. You Explore. You Make Memories.*\n\n"
+            ."Warm Regards,\n"
+            ."*TEAM PULLANI HOLIDAYS*\n\n"
+            ."Phone: +91 9960000083\n"
+            ."Website: www.pullaniholidays.com\n\n"
+            .'*THINK HOLIDAYS THINK PULLANI HOLIDAYS*';
+    }
+
+    private static function formatPaymentConfirmationText(?Customer $customer, ?Booking $booking, ?Payment $payment): string
+    {
+        $customerName = $customer?->full_name ?: 'Customer';
+        $packageName = $booking?->package_description
+            ?: $booking?->package?->package_name
+            ?: 'Holiday Package';
+
+        $travelDate = collect([$booking?->travel_start_date, $booking?->travel_end_date])
+            ->filter()
+            ->implode(' to ');
+        if ($travelDate === '') {
+            $travelDate = 'To be confirmed';
+        }
+
+        $totalPackageCost = (float) ($booking?->final_amount ?? $booking?->total_amount ?? 0);
+        $currentPayment = (float) ($payment?->amount ?? 0);
+        $totalReceived = $booking
+            ? (float) ($booking->relationLoaded('payments') ? $booking->payments->sum('amount') : $booking->payments()->sum('amount'))
+            : $currentPayment;
+        $previousPayments = max(0.0, $totalReceived - $currentPayment);
+        $outstandingBalance = max(0.0, $totalPackageCost - $totalReceived);
+
+        $paymentDate = $payment?->payment_date ?: now()->toDateString();
+        $paymentMode = $payment?->payment_method ?: 'Cash / UPI / Bank Transfer';
+
+        return "*PULLANI HOLIDAYS*\n"
+            ."*ISO 9001:2015 CERTIFIED COMPANY*\n"
+            ."*Estd. 2018*\n\n"
+            ."*PAYMENT RECEIVED SUCCESSFULLY!*\n\n"
+            ."Dear {$customerName},\n\n"
+            ."Greetings from *PULLANI HOLIDAYS!*\n\n"
+            ."We are pleased to confirm that we have successfully received your payment. Thank you for your payment and for choosing Pullani Holidays for your upcoming holiday.\n\n"
+            ."*PAYMENT DETAILS*\n"
+            ."--------------------------------\n"
+            ."Customer Name: {$customerName}\n"
+            ."Holiday Package: {$packageName}\n"
+            ."Travel Date: {$travelDate}\n\n"
+            .'Payment Received: '.self::money($currentPayment)."\n"
+            ."Payment Date: {$paymentDate}\n"
+            ."Payment Mode: {$paymentMode}\n\n"
+            ."*BOOKING ACCOUNT SUMMARY*\n"
+            ."--------------------------------\n"
+            .'Total Package Cost: '.self::money($totalPackageCost)."\n"
+            .'Previous Payments: '.self::money($previousPayments)."\n"
+            .'Current Payment: '.self::money($currentPayment)."\n\n"
+            .'Outstanding Balance: '.self::money($outstandingBalance)."\n\n"
+            ."Your payment has been recorded in our accounts.\n\n"
+            ."We truly appreciate your trust in us and look forward to creating wonderful holiday memories with you.\n\n"
+            ."*We Plan. You Explore. You Make Memories.*\n\n"
+            ."Warm Regards,\n"
+            ."*TEAM PULLANI HOLIDAYS*\n\n"
+            ."Phone: +91 9960000083\n"
+            ."Website: www.pullaniholidays.com\n\n"
+            .'*THINK 5 STAR THINK PULLANI HOLIDAYS*';
     }
 
     public static function invoiceWhatsappText(Invoice $invoice): string
