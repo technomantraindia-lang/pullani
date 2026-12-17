@@ -6,7 +6,10 @@ use App\Models\Customer;
 use App\Models\Vendor;
 use App\Services\AccountingService;
 use App\Support\CrmFormat;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class LedgerController extends Controller
@@ -44,7 +47,102 @@ class LedgerController extends Controller
         return view('print.customer-ledger', $ledger);
     }
 
+    public function pdfCustomerLedger(Request $request): Response
+    {
+        $selectedId = (string) $request->query('customer', '');
+        $ledger = $this->accounting->customerLedger($selectedId);
+        abort_if(! $ledger['customer'], 404, 'Customer not found.');
+
+        return $this->renderCustomerLedgerPdf($ledger);
+    }
+
+    public function publicCustomerView(Customer $customer): View
+    {
+        $ledger = $this->accounting->customerLedger((string) $customer->id);
+        $ledger['pdfDownloadUrl'] = url(URL::signedRoute('customer-ledger.public-pdf', $customer, absolute: false));
+
+        return view('print.customer-ledger-public', $ledger);
+    }
+
+    public function publicCustomerPdf(Customer $customer): Response
+    {
+        $ledger = $this->accounting->customerLedger((string) $customer->id);
+
+        return $this->renderCustomerLedgerPdf($ledger);
+    }
+
+    /**
+     * @param array<string, mixed> $ledger
+     */
+    private function renderCustomerLedgerPdf(array $ledger): Response
+    {
+        $safeName = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $ledger['customer']->full_name);
+
+        return Pdf::loadView('print.customer-ledger-pdf', $ledger)
+            ->setPaper('a4', 'landscape')
+            ->download("Pullani_Holidays_Customer_Ledger_{$safeName}.pdf");
+    }
+
     public function vendorLedger(Request $request): View
+    {
+        return view('ledgers.vendor', $this->vendorLedgerData($request));
+    }
+
+    public function pdfVendorLedger(Request $request): Response
+    {
+        $data = $this->vendorLedgerData($request);
+        $safeName = $data['vendor']
+            ? preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $data['vendor']->vendor_name)
+            : 'All_Vendors';
+
+        return Pdf::loadView('print.vendor-ledger-pdf', $data)
+            ->setPaper('a4', 'landscape')
+            ->download("Pullani_Holidays_Vendor_Ledger_{$safeName}.pdf");
+    }
+
+    public function publicVendorView(Vendor $vendor): View
+    {
+        $data = $this->vendorLedgerDataForVendor((string) $vendor->id, $vendor);
+        $data['pdfDownloadUrl'] = url(URL::signedRoute('vendor-ledger.public-pdf', $vendor, absolute: false));
+
+        return view('print.vendor-ledger-public', $data);
+    }
+
+    public function publicVendorPdf(Vendor $vendor): Response
+    {
+        $data = $this->vendorLedgerDataForVendor((string) $vendor->id, $vendor);
+        $safeName = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $vendor->vendor_name);
+
+        return Pdf::loadView('print.vendor-ledger-pdf', $data)
+            ->setPaper('a4', 'landscape')
+            ->download("Pullani_Holidays_Vendor_Ledger_{$safeName}.pdf");
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function vendorLedgerDataForVendor(string $vendorId, Vendor $vendor): array
+    {
+        $rows = $this->accounting->vendorLedger($vendorId);
+        $debit = array_reduce($rows, fn (float $n, array $r) => $n + $r['debit'], 0.0);
+        $credit = array_reduce($rows, fn (float $n, array $r) => $n + $r['credit'], 0.0);
+        $closing = ! empty($rows) ? (float) $rows[array_key_last($rows)]['balance_payable'] : 0.0;
+
+        return [
+            'vendors' => collect([$vendor]),
+            'selectedId' => $vendorId,
+            'vendor' => $vendor,
+            'rows' => $rows,
+            'debit' => $debit,
+            'credit' => $credit,
+            'closing' => $closing,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function vendorLedgerData(Request $request): array
     {
         $vendors = Vendor::orderBy('vendor_name')->get();
         $selectedId = (string) $request->query('vendor', '');
@@ -55,7 +153,7 @@ class LedgerController extends Controller
         $credit = array_reduce($rows, fn (float $n, array $r) => $n + $r['credit'], 0.0);
         $closing = ! empty($rows) ? (float) $rows[array_key_last($rows)]['balance_payable'] : 0.0;
 
-        return view('ledgers.vendor', compact('vendors', 'selectedId', 'vendor', 'rows', 'debit', 'credit', 'closing'));
+        return compact('vendors', 'selectedId', 'vendor', 'rows', 'debit', 'credit', 'closing');
     }
 
     public function printVendorLedger(Request $request): View
@@ -135,6 +233,34 @@ class LedgerController extends Controller
         return view('ledgers.outstanding', compact('customerRows', 'vendorRows'));
     }
 
+    public function pdfOutstanding(Request $request): Response
+    {
+        $kind = $request->query('kind', 'customer') === 'vendor' ? 'vendor' : 'customer';
+        $rows = $kind === 'vendor'
+            ? $this->accounting->vendorOutstanding()
+            : $this->accounting->customerOutstanding();
+
+        $totalGross = $kind === 'vendor'
+            ? array_reduce($rows, fn (float $n, array $r) => $n + (float) ($r['total_purchases'] ?? 0), 0.0)
+            : array_reduce($rows, fn (float $n, array $r) => $n + (float) ($r['total_bookings'] ?? 0), 0.0);
+        $totalPaid = array_reduce($rows, fn (float $n, array $r) => $n + (float) ($r['total_payments'] ?? 0), 0.0);
+        $totalOutstanding = array_reduce($rows, fn (float $n, array $r) => $n + (float) ($r['outstanding_balance'] ?? 0), 0.0);
+        $dueCount = count(array_filter($rows, fn (array $r) => (float) ($r['outstanding_balance'] ?? 0) > 0));
+
+        $file = $kind === 'vendor'
+            ? 'Pullani_Holidays_Vendor_Outstanding.pdf'
+            : 'Pullani_Holidays_Customer_Outstanding.pdf';
+
+        return Pdf::loadView('print.outstanding-pdf', compact(
+            'kind',
+            'rows',
+            'totalGross',
+            'totalPaid',
+            'totalOutstanding',
+            'dueCount',
+        ))->setPaper('a4', 'landscape')->download($file);
+    }
+
     public function printOutstanding(Request $request): View
     {
         $kind = $request->query('kind', 'customer');
@@ -174,6 +300,15 @@ class LedgerController extends Controller
         $details = $this->accounting->incomeExpenseDetails();
 
         return view('ledgers.income-expense', array_merge(['rows' => $rows], $details));
+    }
+
+    public function pdfIncomeExpense(): Response
+    {
+        $details = $this->accounting->incomeExpenseDetails();
+
+        return Pdf::loadView('print.income-expense-pdf', $details)
+            ->setPaper('a4', 'landscape')
+            ->download('Pullani_Holidays_Income_Expenses_Report.pdf');
     }
 
     public function printIncomeExpense(): View

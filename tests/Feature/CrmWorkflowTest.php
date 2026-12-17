@@ -615,6 +615,47 @@ class CrmWorkflowTest extends TestCase
         $this->actingAs($this->user)->get('/vendor-transactions')
             ->assertOk()
             ->assertSee('Horizon DMC Singapore');
+
+        $this->actingAs($this->user)->get('/vendor-ledger')
+            ->assertOk()
+            ->assertSee('Download Vendor PDF');
+
+        $this->actingAs($this->user)->get("/vendor-ledger/pdf?vendor={$vendor->id}")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->actingAs($this->user)->get('/outstanding')
+            ->assertOk()
+            ->assertSee('Download Customer PDF')
+            ->assertSee('Download Vendor PDF');
+
+        $this->actingAs($this->user)->get('/outstanding/pdf?kind=customer')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->actingAs($this->user)->get('/outstanding/pdf?kind=vendor')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->actingAs($this->user)->get('/income-expense')
+            ->assertOk()
+            ->assertSee('Download Income &amp; Expense PDF', false);
+
+        $this->actingAs($this->user)->get('/income-expense/pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        // Public signed Vendor Ledger share view & PDF download
+        $vendWa = CrmFormat::vendorLedgerWhatsappText($vendor, 55000, 80000, 25000);
+        $this->assertStringContainsString('/vendor-ledger-share/'.$vendor->id, $vendWa);
+        $this->get('/vendor-ledger-share/'.$vendor->id)->assertStatus(403);
+        $this->get(URL::signedRoute('vendor-ledger.public-view', $vendor, absolute: false))
+            ->assertOk()
+            ->assertSee('og:title', false)
+            ->assertSee('Download PDF');
+        $this->get(URL::signedRoute('vendor-ledger.public-pdf', $vendor, absolute: false))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_booking_saves_tour_type_and_flight_schedule_details(): void
@@ -719,8 +760,24 @@ class CrmWorkflowTest extends TestCase
 
         $this->actingAs($employee)->get('/customer-ledger')->assertOk();
 
-        // Employee cannot see Delete buttons or call DELETE routes on Customers / Leads / Bookings / Payments / Invoices / Packages
+        // Direct Customer Ledger PDF download + Public signed WhatsApp share URL work cleanly
         $cust = Customer::create(['full_name' => 'No Delete Customer', 'phone' => '9812345678']);
+        $this->actingAs($employee)->get("/customer-ledger/pdf?customer={$cust->id}")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $custWa = CrmFormat::customerLedgerWhatsappText($cust, 50000, 20000, 30000);
+        $this->assertStringContainsString('/customer-ledger-share/'.$cust->id, $custWa);
+        $this->get('/customer-ledger-share/'.$cust->id)->assertStatus(403);
+        $this->get(URL::signedRoute('customer-ledger.public-view', $cust, absolute: false))
+            ->assertOk()
+            ->assertSee('og:title', false)
+            ->assertSee('Download PDF');
+        $this->get(URL::signedRoute('customer-ledger.public-pdf', $cust, absolute: false))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        // Employee cannot see Delete buttons or call DELETE routes on Customers / Leads / Bookings / Payments / Invoices / Packages
         $lead = Lead::create(['customer_name' => 'No Delete Lead', 'phone' => '9812345679', 'destination' => 'Goa']);
 
         $this->actingAs($this->user)->get('/customers')->assertOk()->assertSee('title="Delete customer"', false);

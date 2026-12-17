@@ -8,7 +8,7 @@
 @php
 $waUrl = null;
 if ($vendor) {
-    $waText = "Dear {$vendor->vendor_name},\n\nPlease find your latest vendor ledger from Pullani Holidays attached.\nTotal payments (debit): ".CrmFormat::money($debit)."\nTotal purchases (credit): ".CrmFormat::money($credit)."\nClosing payable: ".CrmFormat::money($closing)."\n\nRegards, Pullani Holidays";
+    $waText = CrmFormat::vendorLedgerWhatsappText($vendor, (float) $debit, (float) $credit, (float) $closing);
     $waUrl = CrmFormat::whatsappUrl($vendor->phone, $waText);
 }
 @endphp
@@ -20,13 +20,13 @@ if ($vendor) {
 <div class="actions">
 <a href="{{ route('vendor-ledger.index', array_filter(['vendor' => $selectedId])) }}" class="btn secondary">Refresh</a>
 @if(!empty($rows))
-<a href="{{ route('vendor-ledger.print', array_filter(['vendor' => $selectedId])) }}" target="_blank" rel="noopener" class="btn">Print / Save PDF</a>
+<a href="{{ route('vendor-ledger.pdf', array_filter(['vendor' => $selectedId])) }}" class="btn">Download Vendor PDF</a>
 @else
-<button type="button" class="btn" onclick="alert('There are no transactions to print for this selection.')">Print / Save PDF</button>
+<button type="button" class="btn" onclick="alert('There are no transactions to download for this selection.')">Download Vendor PDF</button>
 @endif
 @if($vendor)
 @if($waUrl)
-<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn secondary" onclick="alert('WhatsApp opened. Save the selected vendor ledger as PDF, attach it in the chat and press Send.')">WhatsApp Vendor Ledger</a>
+<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn secondary">WhatsApp Vendor Ledger</a>
 @else
 <button type="button" class="btn secondary" onclick="alert('This vendor has no valid phone number saved.')">WhatsApp Vendor Ledger</button>
 @endif

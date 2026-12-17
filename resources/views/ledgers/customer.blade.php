@@ -8,7 +8,7 @@
 @php
 $waUrl = null;
 if ($customer) {
-    $waText = "Dear {$customer->full_name},\n\nPlease find your latest booking and payment ledger from Pullani Holidays attached.\nBooking charges: ".CrmFormat::money($totalCharges)."\nPayments received: ".CrmFormat::money($totalPaid)."\n".($balance >= 0 ? 'Balance due' : 'Advance').': '.CrmFormat::money(abs($balance))."\n\nThank you for choosing Pullani Holidays.";
+    $waText = CrmFormat::customerLedgerWhatsappText($customer, (float) $totalCharges, (float) $totalPaid, (float) $balance);
     $waUrl = CrmFormat::whatsappUrl($customer->phone, $waText);
 }
 $allCharges = collect($customerSummaries)->sum('total_bookings');
@@ -24,9 +24,9 @@ $allDue = collect($customerSummaries)->sum('outstanding_balance');
 <div class="actions">
 <a href="{{ route('customer-ledger.index', array_filter(['customer' => $selectedId])) }}" class="btn secondary">Refresh</a>
 @if($customer)
-<a href="{{ route('customer-ledger.print', ['customer' => $customer->id]) }}" target="_blank" rel="noopener" class="btn">Download Customer PDF</a>
+<a href="{{ route('customer-ledger.pdf', ['customer' => $customer->id]) }}" class="btn">Download Customer PDF</a>
 @if($waUrl)
-<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn secondary" onclick="alert('WhatsApp opened. First save the ledger as PDF, then attach that PDF in the chat and press Send.')">WhatsApp Ledger</a>
+<a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn secondary">WhatsApp Ledger</a>
 @else
 <button type="button" class="btn secondary" onclick="alert('This customer has no valid mobile number saved.')">WhatsApp Ledger</button>
 @endif

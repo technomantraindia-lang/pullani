@@ -495,6 +495,60 @@ class CrmFormat
             .'*THINK 5 STAR THINK PULLANI HOLIDAYS*';
     }
 
+    public static function customerLedgerWhatsappText(Customer $customer, float $totalCharges, float $totalPaid, float $balance): string
+    {
+        $name = $customer->full_name ?: 'Customer';
+        $pdfShareUrl = url(URL::signedRoute('customer-ledger.public-view', $customer, absolute: false));
+        $balanceLabel = $balance >= 0 ? 'Outstanding Balance' : 'Advance Balance';
+
+        return "*PULLANI HOLIDAYS*\n"
+            ."*ISO 9001:2015 CERTIFIED COMPANY*\n"
+            ."*Estd. 2018*\n\n"
+            ."Dear {$name},\n\n"
+            ."Greetings from *PULLANI HOLIDAYS!*\n\n"
+            ."Please find your customer ledger statement PDF link below:\n\n"
+            ."*View / Download Customer Ledger PDF:*\n"
+            ."{$pdfShareUrl}\n\n"
+            ."*LEDGER SUMMARY*\n"
+            ."--------------------------------\n"
+            .'Total Booking Charges: '.self::money($totalCharges)."\n"
+            .'Payments Received: '.self::money($totalPaid)."\n"
+            ."{$balanceLabel}: ".self::money(abs($balance))."\n\n"
+            ."*We Plan. You Explore. You Make Memories.*\n\n"
+            ."Warm Regards,\n"
+            ."*TEAM PULLANI HOLIDAYS*\n\n"
+            ."Phone: +91 9960000083\n"
+            ."Website: www.pullaniholidays.com\n\n"
+            .'*THINK 5 STAR THINK PULLANI HOLIDAYS*';
+    }
+
+    public static function vendorLedgerWhatsappText(Vendor $vendor, float $debit, float $credit, float $closing): string
+    {
+        $name = $vendor->vendor_name ?: 'Vendor';
+        $pdfShareUrl = url(URL::signedRoute('vendor-ledger.public-view', $vendor, absolute: false));
+        $closingLabel = $closing >= 0 ? 'Closing Payable' : 'Advance Balance';
+
+        return "*PULLANI HOLIDAYS*\n"
+            ."*ISO 9001:2015 CERTIFIED COMPANY*\n"
+            ."*Estd. 2018*\n\n"
+            ."Dear {$name},\n\n"
+            ."Greetings from *PULLANI HOLIDAYS!*\n\n"
+            ."Please find your vendor ledger statement PDF link below:\n\n"
+            ."*View / Download Vendor Ledger PDF:*\n"
+            ."{$pdfShareUrl}\n\n"
+            ."*VENDOR LEDGER SUMMARY*\n"
+            ."--------------------------------\n"
+            .'Total Purchases (Credit): '.self::money($credit)."\n"
+            .'Payments to Vendor (Debit): '.self::money($debit)."\n"
+            ."{$closingLabel}: ".self::money(abs($closing))."\n\n"
+            ."Warm Regards,\n"
+            ."*ACCOUNTS DEPARTMENT*\n"
+            ."PULLANI HOLIDAYS\n\n"
+            ."Phone: +91 9960000083\n"
+            ."Website: www.pullaniholidays.com\n\n"
+            .'*THINK 5 STAR THINK PULLANI HOLIDAYS*';
+    }
+
     public static function vendorPaymentWhatsappText(VendorTransaction $tx): string
     {
         $vendor = $tx->vendor;

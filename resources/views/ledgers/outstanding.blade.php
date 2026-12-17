@@ -20,8 +20,7 @@ $activeTab = request()->query('tab') === 'vendor' ? 'vendor' : 'customer';
 </div>
 <div class="actions">
 <a href="{{ route('outstanding.index', ['tab' => $activeTab]) }}" id="outstandingRefreshBtn" class="btn secondary">Refresh</a>
-<a href="{{ route('outstanding.print', ['kind' => 'customer']) }}" target="_blank" rel="noopener" class="btn">Print Customer Report</a>
-<a href="{{ route('outstanding.print', ['kind' => 'vendor']) }}" target="_blank" rel="noopener" class="btn secondary">Print Vendor Report</a>
+<a href="{{ route('outstanding.pdf', ['kind' => $activeTab]) }}" id="outstandingHeroPdfBtn" class="btn">{{ $activeTab === 'vendor' ? 'Download Vendor PDF' : 'Download Customer PDF' }}</a>
 </div>
 </div>
 
@@ -81,7 +80,7 @@ Vendor Outstanding <span class="tab-cnt">{{ count($vendorRows) }}</span>
 </div>
 <div class="actions">
 <span class="count-pill">{{ count($customerRows) }} {{ Str::plural('customer', count($customerRows)) }}</span>
-<a href="{{ route('outstanding.print', ['kind' => 'customer']) }}" target="_blank" rel="noopener" class="btn secondary small">Print Customer Report</a>
+<a href="{{ route('outstanding.pdf', ['kind' => 'customer']) }}" class="btn secondary small">Download Customer PDF</a>
 </div>
 </div>
 @if(empty($customerRows))
@@ -133,7 +132,7 @@ Vendor Outstanding <span class="tab-cnt">{{ count($vendorRows) }}</span>
 </div>
 <div class="actions">
 <span class="count-pill">{{ count($vendorRows) }} {{ Str::plural('vendor', count($vendorRows)) }}</span>
-<a href="{{ route('outstanding.print', ['kind' => 'vendor']) }}" target="_blank" rel="noopener" class="btn secondary small">Print Vendor Report</a>
+<a href="{{ route('outstanding.pdf', ['kind' => 'vendor']) }}" class="btn secondary small">Download Vendor PDF</a>
 </div>
 </div>
 @if(empty($vendorRows))
@@ -193,6 +192,13 @@ if (refreshBtn) {
 const url = new URL(refreshBtn.href, window.location.origin);
 url.searchParams.set('tab', active);
 refreshBtn.href = url.toString();
+}
+const heroPdfBtn = document.getElementById('outstandingHeroPdfBtn');
+if (heroPdfBtn) {
+heroPdfBtn.href = active === 'vendor'
+  ? @json(route('outstanding.pdf', ['kind' => 'vendor']))
+  : @json(route('outstanding.pdf', ['kind' => 'customer']));
+heroPdfBtn.textContent = active === 'vendor' ? 'Download Vendor PDF' : 'Download Customer PDF';
 }
 if (window.history && window.history.replaceState) {
 const currentUrl = new URL(window.location.href);

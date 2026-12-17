@@ -28,6 +28,10 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware('signed:relative')->group(function () {
     Route::get('/invoice-share/{invoice}', [InvoiceController::class, 'publicView'])->name('invoices.public-view');
     Route::get('/invoice-share/{invoice}/download', [InvoiceController::class, 'publicPdf'])->name('invoices.public-pdf');
+    Route::get('/customer-ledger-share/{customer}', [LedgerController::class, 'publicCustomerView'])->name('customer-ledger.public-view');
+    Route::get('/customer-ledger-share/{customer}/download', [LedgerController::class, 'publicCustomerPdf'])->name('customer-ledger.public-pdf');
+    Route::get('/vendor-ledger-share/{vendor}', [LedgerController::class, 'publicVendorView'])->name('vendor-ledger.public-view');
+    Route::get('/vendor-ledger-share/{vendor}/download', [LedgerController::class, 'publicVendorPdf'])->name('vendor-ledger.public-pdf');
 });
 
 Route::middleware('auth')->group(function () {
@@ -55,6 +59,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/communications', [CommunicationController::class, 'index'])->name('communications.index');
 
     Route::get('/customer-ledger', [LedgerController::class, 'customerLedger'])->name('customer-ledger.index');
+    Route::get('/customer-ledger/pdf', [LedgerController::class, 'pdfCustomerLedger'])->name('customer-ledger.pdf');
     Route::get('/customer-ledger/print', [LedgerController::class, 'printCustomerLedger'])->name('customer-ledger.print');
 
     // Admin-only routes (Delete records, Vendors & Expenses, Reports, System & Employees)
@@ -72,15 +77,18 @@ Route::middleware('auth')->group(function () {
         Route::resource('expenses', ExpenseController::class)->only(['index', 'store', 'update', 'destroy']);
 
         Route::get('/vendor-ledger', [LedgerController::class, 'vendorLedger'])->name('vendor-ledger.index');
+        Route::get('/vendor-ledger/pdf', [LedgerController::class, 'pdfVendorLedger'])->name('vendor-ledger.pdf');
         Route::get('/vendor-ledger/print', [LedgerController::class, 'printVendorLedger'])->name('vendor-ledger.print');
 
         Route::get('/accounts-ledger', [LedgerController::class, 'accountsLedger'])->name('accounts-ledger.index');
         Route::get('/accounts-ledger/print', [LedgerController::class, 'printAccountsLedger'])->name('accounts-ledger.print');
 
         Route::get('/outstanding', [LedgerController::class, 'outstanding'])->name('outstanding.index');
+        Route::get('/outstanding/pdf', [LedgerController::class, 'pdfOutstanding'])->name('outstanding.pdf');
         Route::get('/outstanding/print', [LedgerController::class, 'printOutstanding'])->name('outstanding.print');
 
         Route::get('/income-expense', [LedgerController::class, 'incomeExpense'])->name('income-expense.index');
+        Route::get('/income-expense/pdf', [LedgerController::class, 'pdfIncomeExpense'])->name('income-expense.pdf');
         Route::get('/income-expense/print', [LedgerController::class, 'printIncomeExpense'])->name('income-expense.print');
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

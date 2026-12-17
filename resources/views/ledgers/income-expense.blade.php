@@ -51,7 +51,7 @@ $offset = 0.0;
 </div>
 <div class="actions">
 <a href="{{ route('income-expense.index') }}" class="btn secondary">Refresh</a>
-<a href="{{ route('income-expense.print') }}" target="_blank" rel="noopener" class="btn">Print / Save PDF</a>
+<a href="{{ route('income-expense.pdf') }}" class="btn">Download Income &amp; Expense PDF</a>
 </div>
 </div>
 
