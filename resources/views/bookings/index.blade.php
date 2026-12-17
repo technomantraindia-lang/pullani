@@ -63,7 +63,10 @@ $bStatusClass = match($r->booking_status) {
 };
 @endphp
 <tr data-search="{{ strtolower(json_encode($r).' '.($r->customer?->full_name ?? '')) }}">
-<td><b>{{ $r->referenceLabel() }}</b></td>
+<td>
+<b>{{ $r->referenceLabel() }}</b>
+<div class="muted" style="font-size:11.5px;margin-top:2px">{{ $r->tour_type ?: 'Domestic' }}@if($r->flight_pnr) · PNR: {{ $r->flight_pnr }}@endif</div>
+</td>
 <td>{{ $r->customer?->full_name ?? 'Unknown customer' }}</td>
 <td>{{ $r->travel_start_date ?: '—' }}</td>
 <td>{{ $r->passenger_count }}</td>

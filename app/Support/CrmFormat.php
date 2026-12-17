@@ -232,8 +232,30 @@ class CrmFormat
             ? (float) ($booking->relationLoaded('payments') ? $booking->payments->sum('amount') : $booking->payments()->sum('amount'))
             : 0.0;
 
+        $flightLines = [];
+        if ($booking?->flight_name) {
+            $flightLines[] = "Flight: {$booking->flight_name}";
+        }
+        if ($booking?->flight_pnr) {
+            $flightLines[] = "PNR: {$booking->flight_pnr}";
+        }
+        if ($booking?->flight_departure_date) {
+            $flightLines[] = "Departure Date: {$booking->flight_departure_date}";
+        }
+        if ($booking?->flight_return_date) {
+            $flightLines[] = "Return Date: {$booking->flight_return_date}";
+        }
+        if ($booking?->flight_sector) {
+            $flightLines[] = "Route / Timing: {$booking->flight_sector}";
+        }
+
+        $flightSection = $flightLines !== []
+            ? "\n\n*Flight Schedule:*\n--------------------------------\n".implode("\n", $flightLines)
+            : '';
+
         return [
             'customerName' => $customer->full_name ?: 'Customer',
+            'tourType' => $booking?->tour_type ?: 'Domestic',
             'packageName' => $booking?->package_description ?: $booking?->package?->package_name ?: 'Holiday Package',
             'destination' => $booking?->package?->destination ?: ($booking?->package_description ?: 'As per itinerary'),
             'travelDates' => $travelDates !== '' ? $travelDates : 'To be confirmed',
@@ -242,6 +264,7 @@ class CrmFormat
             'receivedAmount' => $receivedAmount,
             'balanceAmount' => max(0.0, $totalAmount - $receivedAmount),
             'ref' => $booking ? $booking->referenceLabel() : '—',
+            'flightSection' => $flightSection,
         ];
     }
 
@@ -287,15 +310,16 @@ class CrmFormat
             ."{$cfg['intro']}\n\n"
             ."*Booking Details:*\n"
             ."--------------------------------\n"
-            ."Booking Ref: {$s['ref']}\n"
+            ."Booking No.: {$s['ref']}\n"
             ."Status: {$status}\n"
+            ."Tour Type: {$s['tourType']}\n"
             ."Package: {$s['packageName']}\n"
             ."Travel Dates: {$s['travelDates']}\n"
             ."Travellers: {$s['travellers']}\n"
             ."Destination: {$s['destination']}\n"
             .'Package Amount: '.self::money($s['totalAmount'])."\n"
             .'Amount Received: '.self::money($s['receivedAmount'])."\n"
-            .'Balance Amount: '.self::money($s['balanceAmount'])."\n\n"
+            .'Balance Amount: '.self::money($s['balanceAmount']).$s['flightSection']."\n\n"
             ."{$cfg['closing']}\n\n"
             ."*We Plan. You Explore. You Make Memories.*\n\n"
             ."Warm Regards,\n"
@@ -319,13 +343,16 @@ class CrmFormat
             ."*YOUR HOLIDAY JOURNEY BEGINS HERE!*\n\n"
             ."*Booking Details:*\n"
             ."--------------------------------\n"
+            ."Booking No.: {$s['ref']}\n"
+            ."Status: Confirmed\n"
+            ."Tour Type: {$s['tourType']}\n"
             ."Package: {$s['packageName']}\n"
             ."Travel Dates: {$s['travelDates']}\n"
             ."Travellers: {$s['travellers']}\n"
             ."Destination: {$s['destination']}\n"
             .'Package Amount: '.self::money($s['totalAmount'])."\n"
             .'Amount Received: '.self::money($s['receivedAmount'])."\n"
-            .'Balance Amount: '.self::money($s['balanceAmount'])."\n\n"
+            .'Balance Amount: '.self::money($s['balanceAmount']).$s['flightSection']."\n\n"
             ."*OUR COMMITMENT TO YOU*\n\n"
             ."- Carefully planned holiday experiences.\n"
             ."- Quality service and professional assistance.\n"
@@ -363,6 +390,7 @@ class CrmFormat
         $previousPayments = max(0.0, $totalReceived - $currentPayment);
         $outstandingBalance = max(0.0, $totalPackageCost - $totalReceived);
 
+        $bookingRef = $booking ? $booking->referenceLabel() : '—';
         $paymentDate = $payment?->payment_date ?: now()->toDateString();
         $paymentMode = $payment?->payment_method ?: 'Cash / UPI / Bank Transfer';
 
@@ -376,6 +404,7 @@ class CrmFormat
             ."*PAYMENT DETAILS*\n"
             ."--------------------------------\n"
             ."Customer Name: {$customerName}\n"
+            ."Booking No.: {$bookingRef}\n"
             ."Holiday Package: {$packageName}\n"
             ."Travel Date: {$travelDate}\n\n"
             .'Payment Received: '.self::money($currentPayment)."\n"
@@ -470,8 +499,70 @@ class CrmFormat
     {
         $vendor = $tx->vendor;
         $booking = $tx->booking;
-        $bookingLine = $booking ? 'Related booking: '.$booking->referenceLabel()."\n" : '';
+        $vendorName = $vendor?->vendor_name ?: 'Vendor';
+        $bookingRef = $booking ? $booking->referenceLabel() : '—';
+        $packageName = $booking?->package_description
+            ?: $booking?->package?->package_name
+            ?: ($tx->description ?: 'Vendor Services');
+        $customerName = $booking?->customer?->full_name ?: '—';
+        $paymentDate = $tx->transaction_date ?: now()->toDateString();
+        $paymentMode = $tx->payment_method ?: 'Bank Transfer / UPI / Cash';
+        $reference = $tx->reference ?: '—';
+        $currentPayment = (float) ($tx->amount ?? 0);
 
-        return "Dear {$vendor?->vendor_name},\n\nThis is to confirm a payment made by Pullani Holidays.\nPayment date: ".($tx->transaction_date ?: '—')."\nAmount paid: ".self::money($tx->amount)."\nPayment mode: ".($tx->payment_method ?: '—')."\nReference: ".($tx->reference ?: '—')."\n{$bookingLine}Description: ".($tx->description ?: 'Vendor payment')."\n\nRegards, Pullani Holidays";
+        $vendorTx = collect();
+        if ($tx->vendor_id) {
+            $vendorTx = ($vendor && $vendor->relationLoaded('transactions'))
+                ? $vendor->transactions
+                : VendorTransaction::where('vendor_id', $tx->vendor_id)->get();
+        }
+
+        $scopedTx = $vendorTx;
+        if ($tx->booking_id) {
+            $bookingPurchases = $vendorTx
+                ->where('booking_id', $tx->booking_id)
+                ->where('transaction_type', '!=', 'Payment to Vendor');
+            if ($bookingPurchases->isNotEmpty()) {
+                $scopedTx = $vendorTx->where('booking_id', $tx->booking_id);
+            }
+        }
+
+        $totalPayable = (float) $scopedTx
+            ->where('transaction_type', '!=', 'Payment to Vendor')
+            ->sum('amount');
+        $totalPaidAll = (float) $scopedTx
+            ->where('transaction_type', 'Payment to Vendor')
+            ->sum('amount');
+        $previousPayments = max(0.0, $totalPaidAll - $currentPayment);
+        $remainingOutstanding = max(0.0, $totalPayable - $totalPaidAll);
+
+        return "*PULLANI HOLIDAYS*\n"
+            ."*ISO 9001:2015 CERTIFIED COMPANY*\n"
+            ."*Estd. 2018*\n\n"
+            ."Dear {$vendorName},\n\n"
+            ."Greetings from *PULLANI HOLIDAYS!*\n\n"
+            ."This is to confirm that we have successfully processed a payment towards your services.\n\n"
+            ."*VENDOR PAYMENT CONFIRMATION*\n"
+            ."--------------------------------\n"
+            ."Vendor Name: {$vendorName}\n"
+            ."Booking No.: {$bookingRef}\n"
+            ."Booking / Package: {$packageName}\n"
+            ."Customer / Group Name: {$customerName}\n"
+            ."Payment Date: {$paymentDate}\n\n"
+            .'Total Payable Amount: '.self::money($totalPayable)."\n"
+            .'Previous Payments: '.self::money($previousPayments)."\n"
+            .'*Current Payment: '.self::money($currentPayment)."*\n\n"
+            .'Remaining Outstanding: '.self::money($remainingOutstanding)."\n\n"
+            ."Payment Mode: {$paymentMode}\n"
+            ."Transaction Reference: {$reference}\n\n"
+            ."Kindly acknowledge receipt of the payment and update your accounts accordingly.\n\n"
+            ."We appreciate your continued association and support. We look forward to maintaining a successful business relationship.\n\n"
+            ."Thank you for being a valued business partner of *PULLANI HOLIDAYS*.\n\n"
+            ."Warm Regards,\n"
+            ."*ACCOUNTS DEPARTMENT*\n"
+            ."PULLANI HOLIDAYS\n\n"
+            ."Phone: +91 9960000083\n"
+            ."Website: www.pullaniholidays.com\n\n"
+            .'*THINK 5 STAR THINK PULLANI HOLIDAYS*';
     }
 }

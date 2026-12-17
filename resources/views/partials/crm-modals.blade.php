@@ -48,6 +48,9 @@ window.CRM_PLACEHOLDERS = {
   discount:'0.00',
   amount:'0.00',
   booking_reference:'e.g. PH-2026-101',
+  flight_name:'e.g. IndiGo 6E-1421 / Emirates EK-501',
+  flight_pnr:'e.g. AB12CD',
+  flight_sector:'e.g. Mumbai (BOM) -> Dubai (DXB) · 10:30 AM',
   invoice_number:'e.g. INV-2026-001',
   transaction_reference:'UTR / Cheque / Reference No.',
   reference:'Bill / Receipt / UTR Reference',
@@ -78,9 +81,9 @@ window.CRM_DEFS = {
   },
   bookings:{
     title:'Bookings',
-    subtitle:'Link customer, travel dates, pricing & booking status',
-    sections:{customer_id:'Customer & Tour',travel_start_date:'Travel Schedule',total_amount:'Pricing & Status'},
-    fields:[['customer_id','Customer','customer',1],['package_id','Package','package'],['booking_reference','Booking reference','text'],['booking_date','Booking date','date',1],['travel_start_date','Travel start date','date'],['travel_end_date','Travel end date','date'],['passenger_count','Passengers','number',1],['booking_status','Status','select',1,['Enquiry','Confirmed','On Tour','Completed','Cancelled']],['package_description','Package / tour details','textarea'],['total_amount','Total amount (₹)','number',1],['discount','Discount (₹)','number'],['notes','Notes','textarea']]
+    subtitle:'Link customer, tour type, flight schedule, pricing & status',
+    sections:{customer_id:'Customer & Tour',travel_start_date:'Travel Schedule',flight_name:'Flight Schedule',total_amount:'Pricing & Notes'},
+    fields:[['customer_id','Customer','customer',1],['package_id','Package','package'],['booking_reference','Booking reference','text'],['booking_date','Booking date','date',1],['tour_type','Tour Type (International / Domestic)','select',1,['Domestic','International'],1],['travel_start_date','Travel start date','date'],['travel_end_date','Travel end date','date'],['passenger_count','Passengers','number',1],['booking_status','Status','select',1,['Enquiry','Confirmed','On Tour','Completed','Cancelled']],['package_description','Package / tour details','textarea'],['flight_name','Flight name / airline','text'],['flight_pnr','PNR number','text'],['flight_departure_date','Departure date (Going)','date'],['flight_return_date','Return date (Coming)','date'],['flight_sector','Flight route / timing','text',0,null,1],['total_amount','Total amount (₹)','number',1],['discount','Discount (₹)','number'],['notes','Notes','textarea']]
   },
   payments:{
     title:'Payments',

@@ -13,7 +13,9 @@ class VendorTransactionController extends Controller
 {
     public function index(): View
     {
-        $transactions = VendorTransaction::with(['vendor', 'booking'])->orderByDesc('created_at')->get();
+        $transactions = VendorTransaction::with(['vendor.transactions', 'booking.customer', 'booking.package'])
+            ->orderByDesc('created_at')
+            ->get();
         $vendors = Vendor::orderBy('vendor_name')->get();
         $bookings = Booking::with('customer')->orderByDesc('created_at')->get();
 
@@ -22,7 +24,7 @@ class VendorTransactionController extends Controller
 
     public function paymentsIndex(): View
     {
-        $transactions = VendorTransaction::with(['vendor', 'booking'])
+        $transactions = VendorTransaction::with(['vendor.transactions', 'booking.customer', 'booking.package'])
             ->where('transaction_type', 'Payment to Vendor')
             ->orderByDesc('created_at')
             ->get();

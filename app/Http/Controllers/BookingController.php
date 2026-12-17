@@ -68,10 +68,16 @@ class BookingController extends Controller
             'package_id' => ['nullable', 'exists:packages,id'],
             'booking_reference' => ['nullable', 'string', 'max:255'],
             'booking_date' => ['required', 'date'],
+            'tour_type' => ['nullable', 'in:Domestic,International'],
             'travel_start_date' => ['nullable', 'date'],
             'travel_end_date' => ['nullable', 'date'],
             'passenger_count' => ['required', 'integer', 'min:1'],
             'package_description' => ['nullable', 'string'],
+            'flight_name' => ['nullable', 'string', 'max:255'],
+            'flight_pnr' => ['nullable', 'string', 'max:100'],
+            'flight_departure_date' => ['nullable', 'date'],
+            'flight_return_date' => ['nullable', 'date'],
+            'flight_sector' => ['nullable', 'string', 'max:255'],
             'total_amount' => ['required', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'booking_status' => ['required', 'string', 'max:50'],
@@ -80,6 +86,7 @@ class BookingController extends Controller
 
         $data['discount'] = (float) ($data['discount'] ?? 0);
         $data['total_amount'] = (float) ($data['total_amount'] ?? 0);
+        $data['tour_type'] = ($data['tour_type'] ?? null) ?: 'Domestic';
         $data['booking_status'] = $data['booking_status'] ?: 'Enquiry';
         $data['booking_date'] = $data['booking_date'] ?: now()->toDateString();
         $data['passenger_count'] = (int) ($data['passenger_count'] ?: 1);

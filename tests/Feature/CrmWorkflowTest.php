@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Lead;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorTransaction;
 use App\Support\CrmFormat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
@@ -372,6 +373,7 @@ class CrmWorkflowTest extends TestCase
         $this->assertStringContainsString('*PAYMENT RECEIVED SUCCESSFULLY!*', $payMsg);
         $this->assertStringContainsString('*Estd. 2018*', $payMsg);
         $this->assertStringContainsString('Customer Name: Aarav Shah', $payMsg);
+        $this->assertStringContainsString('Booking No.: '.$booking->referenceLabel(), $payMsg);
         $this->assertStringContainsString('Holiday Package: Bali Honeymoon Special', $payMsg);
         $this->assertStringContainsString('Payment Received: ₹25,000.00', $payMsg);
         $this->assertStringContainsString('Payment Mode: Bank Transfer', $payMsg);
@@ -388,6 +390,8 @@ class CrmWorkflowTest extends TestCase
         $this->assertStringContainsString('*BOOKING CONFIRMED!*', $bookMsg);
         $this->assertStringContainsString('*Estd. 2018*', $bookMsg);
         $this->assertStringContainsString('Dear Aarav Shah,', $bookMsg);
+        $this->assertStringContainsString('Booking No.: '.$booking->referenceLabel(), $bookMsg);
+        $this->assertStringContainsString('Status: Confirmed', $bookMsg);
         $this->assertStringContainsString('Package: Bali Honeymoon Special', $bookMsg);
         $this->assertStringContainsString('Travel Dates: 2027-01-10 - 2027-01-15', $bookMsg);
         $this->assertStringContainsString('Travellers: 4', $bookMsg);
@@ -523,6 +527,7 @@ class CrmWorkflowTest extends TestCase
 
             $text = CrmFormat::bookingStatusWhatsappText($booking);
             $this->assertStringContainsString($headline, $text);
+            $this->assertStringContainsString('Booking No.: PH-777', $text);
             $this->assertStringContainsString('Priya Nair', $text);
             $this->assertStringContainsString('Kerala Backwaters 5N/6D', $text);
             $this->assertStringContainsString('*TEAM PULLANI HOLIDAYS*', $text);
@@ -532,5 +537,133 @@ class CrmWorkflowTest extends TestCase
         $this->actingAs($this->user)->patch("/bookings/{$booking->id}/status", [
             'booking_status' => 'InvalidStatus',
         ])->assertSessionHasErrors('booking_status');
+    }
+
+    public function test_vendor_payment_confirmation_whatsapp_format(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Rohan Verma',
+            'phone' => '9811122233',
+        ]);
+
+        $booking = Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-888',
+            'booking_date' => '2026-12-16',
+            'package_description' => 'Singapore Family 4N/5D',
+            'total_amount' => 120000,
+            'final_amount' => 120000,
+            'balance_amount' => 120000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        $vendor = Vendor::create([
+            'vendor_name' => 'Horizon DMC Singapore',
+            'phone' => '9899001122',
+        ]);
+
+        VendorTransaction::create([
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking->id,
+            'transaction_type' => 'Purchase / Package Cost',
+            'transaction_date' => '2026-12-15',
+            'amount' => 80000,
+            'description' => 'Singapore hotel & sightseeing package',
+        ]);
+
+        VendorTransaction::create([
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking->id,
+            'transaction_type' => 'Payment to Vendor',
+            'transaction_date' => '2026-12-16',
+            'amount' => 30000,
+            'payment_method' => 'UPI',
+            'reference' => 'UPI-1001',
+        ]);
+
+        $currentPayment = VendorTransaction::create([
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking->id,
+            'transaction_type' => 'Payment to Vendor',
+            'transaction_date' => '2026-12-17',
+            'amount' => 25000,
+            'payment_method' => 'Bank Transfer',
+            'reference' => 'NEFT-9988',
+        ]);
+
+        $msg = CrmFormat::vendorPaymentWhatsappText($currentPayment->fresh(['vendor.transactions', 'booking.customer']));
+        $this->assertStringContainsString('*VENDOR PAYMENT CONFIRMATION*', $msg);
+        $this->assertStringContainsString('*Estd. 2018*', $msg);
+        $this->assertStringContainsString('Dear Horizon DMC Singapore,', $msg);
+        $this->assertStringContainsString('Vendor Name: Horizon DMC Singapore', $msg);
+        $this->assertStringContainsString('Booking No.: PH-888', $msg);
+        $this->assertStringContainsString('Booking / Package: Singapore Family 4N/5D', $msg);
+        $this->assertStringContainsString('Customer / Group Name: Rohan Verma', $msg);
+        $this->assertStringContainsString('Total Payable Amount: ₹80,000.00', $msg);
+        $this->assertStringContainsString('Previous Payments: ₹30,000.00', $msg);
+        $this->assertStringContainsString('*Current Payment: ₹25,000.00*', $msg);
+        $this->assertStringContainsString('Remaining Outstanding: ₹25,000.00', $msg);
+        $this->assertStringContainsString('Payment Mode: Bank Transfer', $msg);
+        $this->assertStringContainsString('Transaction Reference: NEFT-9988', $msg);
+        $this->assertStringContainsString('*ACCOUNTS DEPARTMENT*', $msg);
+        $this->assertStringContainsString('*THINK 5 STAR THINK PULLANI HOLIDAYS*', $msg);
+
+        $this->actingAs($this->user)->get('/vendor-payments')
+            ->assertOk()
+            ->assertSee('Horizon DMC Singapore');
+
+        $this->actingAs($this->user)->get('/vendor-transactions')
+            ->assertOk()
+            ->assertSee('Horizon DMC Singapore');
+    }
+
+    public function test_booking_saves_tour_type_and_flight_schedule_details(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Siddharth Jain',
+            'phone' => '9810011223',
+        ]);
+
+        $this->actingAs($this->user)->post('/bookings', [
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-2026-999',
+            'booking_date' => '2026-12-17',
+            'tour_type' => 'International',
+            'travel_start_date' => '2027-03-01',
+            'travel_end_date' => '2027-03-06',
+            'passenger_count' => 2,
+            'booking_status' => 'Confirmed',
+            'package_description' => 'Thailand Phuket Krabi 5N/6D',
+            'flight_name' => 'IndiGo 6E-1055',
+            'flight_pnr' => 'XY78ZT',
+            'flight_departure_date' => '2027-03-01',
+            'flight_return_date' => '2027-03-06',
+            'flight_sector' => 'BOM -> HKT -> BOM',
+            'total_amount' => 95000,
+            'discount' => 0,
+        ])->assertRedirect('/bookings');
+
+        $booking = Booking::where('booking_reference', 'PH-2026-999')->firstOrFail();
+        $this->assertSame('International', $booking->tour_type);
+        $this->assertSame('IndiGo 6E-1055', $booking->flight_name);
+        $this->assertSame('XY78ZT', $booking->flight_pnr);
+        $this->assertSame('2027-03-01', $booking->flight_departure_date);
+        $this->assertSame('2027-03-06', $booking->flight_return_date);
+        $this->assertSame('BOM -> HKT -> BOM', $booking->flight_sector);
+
+        $this->actingAs($this->user)->get('/bookings')
+            ->assertOk()
+            ->assertSee('International')
+            ->assertSee('PNR: XY78ZT');
+
+        $msg = CrmFormat::bookingStatusWhatsappText($booking);
+        $this->assertStringContainsString('Booking No.: PH-2026-999', $msg);
+        $this->assertStringContainsString('Tour Type: International', $msg);
+        $this->assertStringContainsString('*Flight Schedule:*', $msg);
+        $this->assertStringContainsString('Flight: IndiGo 6E-1055', $msg);
+        $this->assertStringContainsString('PNR: XY78ZT', $msg);
+        $this->assertStringContainsString('Departure Date: 2027-03-01', $msg);
+        $this->assertStringContainsString('Return Date: 2027-03-06', $msg);
+        $this->assertStringContainsString('Route / Timing: BOM -> HKT -> BOM', $msg);
     }
 }
