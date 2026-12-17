@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Support\CrmFormat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class CrmWorkflowTest extends TestCase
@@ -269,6 +270,74 @@ class CrmWorkflowTest extends TestCase
     {
         $this->assertEquals('₹1,23,456.00', CrmFormat::money(123456));
         $this->assertEquals('One Lakh Twenty Three Thousand Four Hundred Fifty Six Rupees Only', CrmFormat::amountInWords(123456));
+    }
+
+    public function test_invoice_whatsapp_message_uses_estd_2018_and_full_breakdown(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Aarav Shah',
+            'phone' => '9876501234',
+        ]);
+
+        $booking = Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-777',
+            'booking_date' => '2026-12-16',
+            'travel_start_date' => '2027-01-10',
+            'travel_end_date' => '2027-01-15',
+            'package_description' => 'Bali Honeymoon Special',
+            'total_amount' => 100000,
+            'final_amount' => 100000,
+            'balance_amount' => 60000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        $booking->payments()->create([
+            'customer_id' => $customer->id,
+            'payment_date' => '2026-12-16',
+            'amount' => 40000,
+            'payment_method' => 'UPI',
+        ]);
+
+        $invoice = Invoice::create([
+            'invoice_number' => 'INV-WA-001',
+            'booking_id' => $booking->id,
+            'customer_id' => $customer->id,
+            'invoice_date' => '2026-12-16',
+            'invoice_amount' => 105000,
+        ]);
+
+        $msg = CrmFormat::invoiceWhatsappText($invoice);
+
+        $this->assertStringContainsString('*Estd. 2018*', $msg);
+        $this->assertStringNotContainsString('Since 2018', $msg);
+        $this->assertStringContainsString('Dear Aarav Shah,', $msg);
+        $this->assertStringContainsString('Invoice No.: INV-WA-001', $msg);
+        $this->assertStringContainsString('Package: Bali Honeymoon Special', $msg);
+        $this->assertStringContainsString('Travel Dates: 2027-01-10 to 2027-01-15', $msg);
+        $this->assertStringContainsString('Total Invoice Amount: ₹1,05,000.00', $msg);
+        $this->assertStringContainsString('Amount Received: ₹40,000.00', $msg);
+        $this->assertStringContainsString('Outstanding Balance: ₹65,000.00', $msg);
+        $this->assertStringContainsString('*TEAM PULLANI HOLIDAYS*', $msg);
+        $this->assertStringContainsString('Phone: +91 9960000083', $msg);
+        $this->assertStringContainsString('Website: www.pullaniholidays.com', $msg);
+        $this->assertStringContainsString('/invoice-share/'.$invoice->id, $msg);
+
+        // Public signed invoice view (with OG link preview tags) & PDF download
+        $this->get('/invoice-share/'.$invoice->id)->assertStatus(403);
+
+        $shareUrl = URL::signedRoute('invoices.public-view', $invoice);
+        $this->get($shareUrl)
+            ->assertOk()
+            ->assertSee('og:title', false)
+            ->assertSee('og:image', false)
+            ->assertSee('Invoice INV-WA-001 (PDF)')
+            ->assertSee('Download PDF');
+
+        $pdfShareUrl = URL::signedRoute('invoices.public-pdf', $invoice);
+        $this->get($pdfShareUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_gst_rules_apply_to_invoices_and_display_columns(): void

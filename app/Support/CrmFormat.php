@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Vendor;
 use App\Models\VendorTransaction;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\URL;
 
 class CrmFormat
 {
@@ -208,10 +209,55 @@ class CrmFormat
     {
         $booking = $invoice->booking;
         $customer = $invoice->customer ?? $booking?->customer;
-        $refLine = $booking ? 'Booking reference: '.$booking->referenceLabel()."\n" : '';
-        $dueLine = $invoice->due_date ? 'Due date: '.$invoice->due_date."\n" : '';
+        $customerName = $customer?->full_name ?: 'Customer';
 
-        return "Dear {$customer?->full_name},\n\nYour Pullani Holidays invoice is ready.\nInvoice number: ".($invoice->invoice_number ?: '—')."\nInvoice date: ".($invoice->invoice_date ?: '—')."\n{$refLine}Invoice amount: ".self::money($invoice->invoice_amount)."\n{$dueLine}\nThank you for choosing Pullani Holidays.\nTHINK 5 STAR THINK PULLANI HOLIDAYS";
+        $parsed = self::parseInvoiceDescription($invoice->description);
+        $firstItemDesc = trim((string) ($parsed['items'][0]['description'] ?? ''));
+        $packageName = $booking?->package_description
+            ?: $booking?->package?->package_name
+            ?: ($firstItemDesc !== '' ? $firstItemDesc : 'Travel Package');
+
+        $travelDates = collect([$booking?->travel_start_date, $booking?->travel_end_date])
+            ->filter()
+            ->implode(' to ');
+        if ($travelDates === '') {
+            $travelDates = 'To be confirmed';
+        }
+
+        $totalAmount = (float) ($invoice->invoice_amount ?? 0);
+        $receivedAmount = $booking ? (float) $booking->payments()->sum('amount') : 0.0;
+        $balanceAmount = max(0.0, $totalAmount - $receivedAmount);
+
+        $invoiceNo = $invoice->invoice_number ?: '—';
+        $invoiceDate = $invoice->invoice_date ?: '—';
+        $pdfShareUrl = URL::signedRoute('invoices.public-view', $invoice);
+
+        return "*PULLANI HOLIDAYS*\n"
+            ."*ISO 9001:2015 CERTIFIED COMPANY*\n"
+            ."*Estd. 2018*\n\n"
+            ."Dear {$customerName},\n\n"
+            ."Greetings from *PULLANI HOLIDAYS!*\n\n"
+            ."Thank you for choosing us for your holiday arrangements.\n\n"
+            ."Please find your invoice PDF link below for the travel package booked with us:\n\n"
+            ."*View / Download Invoice PDF:*\n{$pdfShareUrl}\n\n"
+            ."*INVOICE DETAILS*\n"
+            ."--------------------------------\n"
+            ."Invoice No.: {$invoiceNo}\n"
+            ."Invoice Date: {$invoiceDate}\n"
+            ."Package: {$packageName}\n"
+            ."Travel Dates: {$travelDates}\n\n"
+            .'Total Invoice Amount: '.self::money($totalAmount)."\n"
+            .'Amount Received: '.self::money($receivedAmount)."\n"
+            .'Outstanding Balance: '.self::money($balanceAmount)."\n\n"
+            ."Kindly check the invoice and keep it safely for your records.\n\n"
+            ."We appreciate your trust in Pullani Holidays and assure you of our best services and support throughout your journey.\n\n"
+            ."For any clarification or assistance, please feel free to contact us.\n\n"
+            ."*We Plan. You Explore. You Make Memories.*\n\n"
+            ."Warm Regards,\n"
+            ."*TEAM PULLANI HOLIDAYS*\n\n"
+            ."Phone: +91 9960000083\n"
+            ."Website: www.pullaniholidays.com\n\n"
+            .'*THINK 5 STAR THINK PULLANI HOLIDAYS*';
     }
 
     public static function vendorPaymentWhatsappText(VendorTransaction $tx): string

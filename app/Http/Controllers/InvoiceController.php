@@ -11,13 +11,14 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class InvoiceController extends Controller
 {
     public function index(): View
     {
-        $invoices = Invoice::with(['booking', 'customer'])->orderByDesc('created_at')->get();
+        $invoices = Invoice::with(['booking.payments', 'booking.package', 'customer'])->orderByDesc('created_at')->get();
         $bookings = Booking::with('customer')->orderByDesc('created_at')->get();
         $gstRules = GstRule::where('is_active', true)->orderByDesc('is_default')->orderBy('rate')->get();
         $taxSetting = CrmTaxSetting::first();
@@ -71,6 +72,20 @@ class InvoiceController extends Controller
         return Pdf::loadView('invoices.pdf', $data)
             ->setPaper('a4', 'portrait')
             ->download("Pullani_Holidays_Invoice_{$safeNumber}.pdf");
+    }
+
+    public function publicView(Invoice $invoice): View
+    {
+        $data = $this->invoiceViewData($invoice);
+        $data['pdfDownloadUrl'] = URL::signedRoute('invoices.public-pdf', $invoice);
+        $data['autoPrint'] = false;
+
+        return view('invoices.public', $data);
+    }
+
+    public function publicPdf(Invoice $invoice): Response
+    {
+        return $this->pdf($invoice);
     }
 
     private function invoiceViewData(Invoice $invoice): array

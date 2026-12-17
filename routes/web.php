@@ -24,6 +24,11 @@ Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::middleware('signed')->group(function () {
+    Route::get('/invoice-share/{invoice}', [InvoiceController::class, 'publicView'])->name('invoices.public-view');
+    Route::get('/invoice-share/{invoice}/download', [InvoiceController::class, 'publicPdf'])->name('invoices.public-pdf');
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/search', [DashboardController::class, 'search'])->name('global.search');

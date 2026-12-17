@@ -38,7 +38,7 @@ body {
 .header-table {
   width: 100%;
   border-collapse: collapse;
-  border-bottom: 3px solid #ef8b2c;
+  border-bottom: 3px solid #d97706;
 }
 .header-table td {
   vertical-align: top;
@@ -61,7 +61,7 @@ body {
   text-align: right;
   font-size: 22px;
   font-weight: bold;
-  color: #14283f;
+  color: #0d2b45;
   margin-bottom: 4px;
 }
 .small {
@@ -70,7 +70,7 @@ body {
   margin: 0;
 }
 .section {
-  background: #14283f;
+  background: #0d2b45;
   color: #ffffff;
   font-weight: bold;
   font-size: 11px;
@@ -99,7 +99,8 @@ body {
   margin-top: 4px;
 }
 .service th {
-  background: #edf1f5;
+  background: #f3f6fa;
+  color: #0d2b45;
   text-align: left;
   font-weight: bold;
 }
@@ -129,7 +130,8 @@ body {
 .grand td {
   font-size: 14px;
   font-weight: bold;
-  background: #fff2e5;
+  background: #fff4e8;
+  color: #0d2b45;
   border-bottom: 1px solid #e2e8f0;
 }
 .terms {
