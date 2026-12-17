@@ -842,14 +842,14 @@ class CrmWorkflowTest extends TestCase
         $employee = User::factory()->create(['role' => 'employee']);
         $this->actingAs($employee)->get('/backup/excel')->assertForbidden();
 
-        // Admin sees the backup buttons on Dashboard & Settings and downloads a valid multi-sheet .xlsx
+        // Admin sees the backup button on Dashboard & Sidebar and downloads a valid multi-sheet .xlsx
         $this->actingAs($this->user)->get('/dashboard')
             ->assertOk()
             ->assertSee('Full Excel Backup');
 
         $this->actingAs($this->user)->get('/settings')
             ->assertOk()
-            ->assertSee('Download Full Excel Backup (.xlsx)');
+            ->assertDontSee('Download Full Excel Backup (.xlsx)');
 
         $res = $this->actingAs($this->user)->get('/backup/excel');
         $res->assertOk()

@@ -75,20 +75,6 @@ GST Invoicing: {{ $tax->gst_enabled ? 'Enabled' : 'Disabled' }}
 <b>How GST Rules Work:</b> Add your tax rules below (e.g. 5% Tour Package, 12% Hotel, 18% Service Fee). Any new invoice will automatically add the default rule&apos;s GST % on top of the base invoice amount (or you can pick any rule directly inside the invoice form).
 </div>
 </div>
-
-<div class="panel" style="margin:0">
-<div class="panel-head">
-<h2>Full Account Backup (Excel)</h2>
-<span class="pill s-confirmed">.xlsx</span>
-</div>
-<div class="muted" style="font-size:13px;margin-bottom:12px">
-Download a complete 21-sheet backup of your entire CRM account in Microsoft Excel (<b>.xlsx</b>) format — covering Leads, Customers, Bookings, Payments, Invoices &amp; Line Items, Packages, Vendors, Vendor Transactions &amp; Payments, Expenses, Customer Ledger, Vendor Ledger, All Accounts Ledger, Outstanding Reports, Income &amp; Expenses, Employee Accounts &amp; GST Rules.
-</div>
-<a href="{{ route('backup.excel') }}" class="btn" style="width:100%;justify-content:center">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-Download Full Excel Backup (.xlsx)
-</a>
-</div>
 </div>
 </div>
 
