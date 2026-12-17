@@ -77,7 +77,7 @@ class InvoiceController extends Controller
     public function publicView(Invoice $invoice): View
     {
         $data = $this->invoiceViewData($invoice);
-        $data['pdfDownloadUrl'] = URL::signedRoute('invoices.public-pdf', $invoice);
+        $data['pdfDownloadUrl'] = url(URL::signedRoute('invoices.public-pdf', $invoice, absolute: false));
         $data['autoPrint'] = false;
 
         return view('invoices.public', $data);

@@ -230,7 +230,7 @@ class CrmFormat
 
         $invoiceNo = $invoice->invoice_number ?: '—';
         $invoiceDate = $invoice->invoice_date ?: '—';
-        $pdfShareUrl = URL::signedRoute('invoices.public-view', $invoice);
+        $pdfShareUrl = url(URL::signedRoute('invoices.public-view', $invoice, absolute: false));
 
         return "*PULLANI HOLIDAYS*\n"
             ."*ISO 9001:2015 CERTIFIED COMPANY*\n"

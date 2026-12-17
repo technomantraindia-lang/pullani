@@ -326,7 +326,7 @@ class CrmWorkflowTest extends TestCase
         // Public signed invoice view (with OG link preview tags) & PDF download
         $this->get('/invoice-share/'.$invoice->id)->assertStatus(403);
 
-        $shareUrl = URL::signedRoute('invoices.public-view', $invoice);
+        $shareUrl = URL::signedRoute('invoices.public-view', $invoice, absolute: false);
         $this->get($shareUrl)
             ->assertOk()
             ->assertSee('og:title', false)
@@ -334,7 +334,7 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('Invoice INV-WA-001 (PDF)')
             ->assertSee('Download PDF');
 
-        $pdfShareUrl = URL::signedRoute('invoices.public-pdf', $invoice);
+        $pdfShareUrl = URL::signedRoute('invoices.public-pdf', $invoice, absolute: false);
         $this->get($pdfShareUrl)
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
