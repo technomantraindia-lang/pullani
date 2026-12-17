@@ -29,7 +29,7 @@ class CrmWorkflowTest extends TestCase
 
     public function test_login_and_all_crm_pages_render(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Sign in to CRM');
+        $this->get('/login')->assertOk()->assertSee('Sign in to CRM')->assertSee('favicon.ico?v=');
 
         $this->post('/login', [
             'email' => $this->user->email,

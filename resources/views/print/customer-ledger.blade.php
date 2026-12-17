@@ -4,6 +4,7 @@
 <head>
 <meta charset="utf-8">
 <title>Customer Ledger - {{ $customer->full_name }}</title>
+@include('partials.favicon')
 <style>
 *{ -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}
 body{font:12px Arial;padding:22px;color:#17283b}

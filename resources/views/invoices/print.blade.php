@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Invoice {{ $invoice->invoice_number }}</title>
+@include('partials.favicon')
 <style>
 *{box-sizing:border-box;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}
 html,body{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}

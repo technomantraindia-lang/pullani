@@ -11,6 +11,7 @@ $ogImage = asset('images/pullani-logo-pdf.jpg');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $ogTitle }}</title>
+@include('partials.favicon')
 <meta name="description" content="{{ $ogDescription }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pullani Holidays">

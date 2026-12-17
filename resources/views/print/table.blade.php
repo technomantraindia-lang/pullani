@@ -8,6 +8,7 @@ $dateCols = $dateCols ?? [];
 <head>
 <meta charset="utf-8">
 <title>{{ $title }}</title>
+@include('partials.favicon')
 <style>
 *{ -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}
 body{font:13px Arial;padding:24px;color:#17283b}
