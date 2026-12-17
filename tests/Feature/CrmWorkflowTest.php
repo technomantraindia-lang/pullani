@@ -666,4 +666,97 @@ class CrmWorkflowTest extends TestCase
         $this->assertStringContainsString('Return Date: 2027-03-06', $msg);
         $this->assertStringContainsString('Route / Timing: BOM -> HKT -> BOM', $msg);
     }
+
+    public function test_admin_can_create_edit_and_delete_employee_accounts(): void
+    {
+        // Ensure admin user has admin role and Employee Accounts page excludes admin accounts from table
+        $this->user->update(['role' => 'admin']);
+        $otherAdmin = User::factory()->create([
+            'name' => 'Second Admin',
+            'email' => 'second.admin@pullaniholidays.com',
+            'role' => 'admin',
+        ]);
+        $this->actingAs($this->user)->get('/employees')
+            ->assertOk()
+            ->assertSee('+ Add Employee')
+            ->assertSee('Create Employee Account')
+            ->assertDontSee($otherAdmin->email);
+
+        // Admin creates a new employee with custom login ID (email) and password
+        $this->actingAs($this->user)->post('/employees', [
+            'name' => 'Amit Kulkarni',
+            'phone' => '+91 9822334455',
+            'designation' => 'Tour Executive',
+            'email' => 'amit@pullaniholidays.com',
+            'password' => 'amit@1234',
+        ])->assertRedirect('/employees');
+
+        $employee = User::where('email', 'amit@pullaniholidays.com')->firstOrFail();
+        $this->assertSame('Amit Kulkarni', $employee->name);
+        $this->assertSame('employee', $employee->role);
+        $this->assertSame('+91 9822334455', $employee->phone);
+        $this->assertSame('Tour Executive', $employee->designation);
+
+        // Employee logs in -> sees Employee Dashboard (Sales & CRM + Customer Ledger only)
+        $this->actingAs($this->user)->post('/logout')->assertRedirect('/login');
+        $this->post('/login', [
+            'email' => 'amit@pullaniholidays.com',
+            'password' => 'amit@1234',
+        ])->assertRedirect('/dashboard');
+
+        $this->actingAs($employee)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Priority Lead Follow-ups')
+            ->assertSee('Sales &amp; CRM', false)
+            ->assertSee('Customer Ledger')
+            ->assertDontSee('Booking Value')
+            ->assertDontSee('Add Expense')
+            ->assertDontSee('Vendors &amp; Expenses', false)
+            ->assertDontSee('Vendor Ledger')
+            ->assertDontSee('Income &amp; Expenses', false)
+            ->assertDontSee('GST Settings')
+            ->assertDontSee('Employee Accounts');
+
+        $this->actingAs($employee)->get('/customer-ledger')->assertOk();
+
+        // Employee cannot see Delete buttons or call DELETE routes on Customers / Leads / Bookings / Payments / Invoices / Packages
+        $cust = Customer::create(['full_name' => 'No Delete Customer', 'phone' => '9812345678']);
+        $lead = Lead::create(['customer_name' => 'No Delete Lead', 'phone' => '9812345679', 'destination' => 'Goa']);
+
+        $this->actingAs($this->user)->get('/customers')->assertOk()->assertSee('title="Delete customer"', false);
+        $this->actingAs($employee)->get('/customers')->assertOk()->assertDontSee('title="Delete customer"', false);
+        $this->actingAs($employee)->get('/leads')->assertOk()->assertDontSee('title="Delete lead"', false);
+        $this->actingAs($employee)->delete("/customers/{$cust->id}")->assertForbidden();
+        $this->actingAs($employee)->delete("/leads/{$lead->id}")->assertForbidden();
+
+        foreach (['/vendors', '/vendor-transactions', '/vendor-payments', '/expenses', '/vendor-ledger', '/outstanding', '/income-expense', '/settings', '/employees'] as $restrictedUrl) {
+            $this->actingAs($employee)->get($restrictedUrl)->assertForbidden();
+        }
+
+        // Admin can update employee details & reset password (role always stays employee)
+        $this->actingAs($this->user)->put("/employees/{$employee->id}", [
+            'name' => 'Amit R. Kulkarni',
+            'phone' => '+91 9822334499',
+            'designation' => 'Senior Tour Executive',
+            'role' => 'admin',
+            'email' => 'amit@pullaniholidays.com',
+            'password' => 'newpass99',
+        ])->assertRedirect('/employees');
+
+        $employee->refresh();
+        $this->assertSame('Amit R. Kulkarni', $employee->name);
+        $this->assertSame('employee', $employee->role);
+
+        // Admin cannot delete their own active account
+        $this->actingAs($this->user)->delete("/employees/{$this->user->id}")
+            ->assertRedirect('/employees')
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $this->user->id]);
+
+        // Admin deletes the employee account
+        $this->actingAs($this->user)->delete("/employees/{$employee->id}")
+            ->assertRedirect('/employees')
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('users', ['id' => $employee->id]);
+    }
 }

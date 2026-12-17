@@ -143,11 +143,13 @@ $prioClass = match($r->priority) {
 <button type="submit" class="btn small">Convert</button>
 </form>
 @endif
+@if(auth()->user()?->isAdmin())
 <form method="POST" action="{{ route('leads.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf
 @method('DELETE')
 <button type="submit" class="btn danger btn-icon" title="Delete lead" aria-label="Delete lead"><x-action-icon name="delete" /></button>
 </form>
+@endif
 @if($r->status !== 'Converted')
 <form method="POST" action="{{ route('leads.status', $r) }}">
 @csrf

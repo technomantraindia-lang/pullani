@@ -63,11 +63,13 @@ $waUrl = CrmFormat::whatsappUrl($r->phone, CrmFormat::customerWhatsappText($r));
 @else
 <button type="button" class="btn whatsapp btn-icon" title="Send on WhatsApp" aria-label="Send on WhatsApp" onclick="alert('This customer has no valid mobile number saved.')"><x-action-icon name="whatsapp" /></button>
 @endif
+@if(auth()->user()?->isAdmin())
 <form method="POST" action="{{ route('customers.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf
 @method('DELETE')
 <button type="submit" class="btn danger btn-icon" title="Delete customer" aria-label="Delete customer"><x-action-icon name="delete" /></button>
 </form>
+@endif
 </div>
 </td>
 </tr>

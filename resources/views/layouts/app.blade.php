@@ -10,11 +10,8 @@
 <body>
 @php
 $user = auth()->user();
+$isAdmin = (bool) ($user?->isAdmin());
 $initial = strtoupper(substr((string) ($user->name ?: $user->email ?: 'U'), 0, 1));
-$dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
-    ->whereNotNull('next_follow_up')
-    ->where('next_follow_up', '<=', now()->toDateString())
-    ->count();
 @endphp
 <div id="appView" class="app">
 <div class="mobile-backdrop" onclick="window.closeMobileNav()"></div>
@@ -64,7 +61,17 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 <span>Packages</span>
 </a>
 
-<div class="nav-section">Vendors &amp; Expenses</div>
+@if($isAdmin)
+@php
+$vendorNavActive = request()->routeIs('vendors.*', 'vendor-transactions.*', 'vendor-payments.*', 'expenses.*');
+@endphp
+<div class="nav-group">
+<button type="button" class="nav-group-toggle {{ $vendorNavActive ? 'is-open has-active' : '' }}" aria-expanded="{{ $vendorNavActive ? 'true' : 'false' }}" aria-controls="vendorsNavSubmenu" onclick="window.toggleNavGroup('vendorsNavSubmenu', this)">
+<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></span>
+<span class="nav-group-label">Vendors &amp; Expenses</span>
+<svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+</button>
+<div id="vendorsNavSubmenu" class="nav-submenu {{ $vendorNavActive ? 'open' : '' }}">
 <a href="{{ route('vendors.index') }}" class="{{ request()->routeIs('vendors.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></span>
 <span>Vendors</span>
@@ -81,8 +88,19 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l3-2 3 2 3-2 3 2 4-2V2l-4 2-3-2-3 2-3-2-4 2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
 <span>Expenses</span>
 </a>
+</div>
+</div>
 
-<div class="nav-section">Ledgers &amp; Reports</div>
+@php
+$ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'outstanding.*', 'income-expense.*');
+@endphp
+<div class="nav-group">
+<button type="button" class="nav-group-toggle {{ $ledgerNavActive ? 'is-open has-active' : '' }}" aria-expanded="{{ $ledgerNavActive ? 'true' : 'false' }}" aria-controls="ledgersNavSubmenu" onclick="window.toggleNavGroup('ledgersNavSubmenu', this)">
+<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+<span class="nav-group-label">Ledgers &amp; Reports</span>
+<svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+</button>
+<div id="ledgersNavSubmenu" class="nav-submenu {{ $ledgerNavActive ? 'open' : '' }}">
 <a href="{{ route('customer-ledger.index') }}" class="{{ request()->routeIs('customer-ledger.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
 <span>Customer Ledger</span>
@@ -99,12 +117,25 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></span>
 <span>Income &amp; Expenses</span>
 </a>
+</div>
+</div>
 
 <div class="nav-section">System</div>
+<a href="{{ route('employees.index') }}" class="{{ request()->routeIs('employees.*') ? 'active' : '' }}">
+<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+<span>Employee Accounts</span>
+</a>
 <a href="{{ route('settings.index') }}" class="{{ request()->routeIs('settings.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
 <span>GST Settings</span>
 </a>
+@else
+<div class="nav-section">Ledgers</div>
+<a href="{{ route('customer-ledger.index') }}" class="{{ request()->routeIs('customer-ledger.*') ? 'active' : '' }}">
+<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+<span>Customer Ledger</span>
+</a>
+@endif
 </nav>
 </aside>
 <main>
@@ -130,13 +161,6 @@ $dueFollowUps = \App\Models\Lead::whereNotIn('status', ['Converted', 'Lost'])
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
 <span>{{ now()->timezone('Asia/Kolkata')->format('D, d M Y') }}</span>
 </span>
-
-<a href="{{ route('leads.index') }}" class="topbar-bell" title="{{ $dueFollowUps }} follow-ups due today">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-@if($dueFollowUps > 0)
-<span class="bell-dot"></span>
-@endif
-</a>
 
 <div class="user-menu-wrap">
 <button type="button" class="topbar-user-btn" id="userMenuBtn">
@@ -297,6 +321,33 @@ window.toggleMobileSearch = () => {
 document.querySelectorAll('#nav a').forEach(a => {
   a.addEventListener('click', () => {
     if (window.innerWidth <= 920) window.closeMobileNav();
+  });
+});
+
+window.toggleNavGroup = (submenuId, btn) => {
+  const submenu = $(submenuId);
+  if (!submenu) return;
+  const open = !submenu.classList.contains('open');
+  submenu.classList.toggle('open', open);
+  if (btn) {
+    btn.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  try { localStorage.setItem('crm_nav_' + submenuId, open ? '1' : '0'); } catch (e) {}
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.nav-group-toggle[aria-controls]').forEach(btn => {
+    const subId = btn.getAttribute('aria-controls');
+    const sub = subId ? $(subId) : null;
+    if (!sub || btn.classList.contains('has-active')) return;
+    try {
+      if (localStorage.getItem('crm_nav_' + subId) === '1') {
+        sub.classList.add('open');
+        btn.classList.add('is-open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    } catch (e) {}
   });
 });
 

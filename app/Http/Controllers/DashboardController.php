@@ -16,8 +16,9 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $isAdmin = (bool) ($request->user()?->isAdmin());
         $openLeads = Lead::whereNotIn('status', ['Converted', 'Lost'])->count();
         $dueLeadsCount = Lead::whereNotIn('status', ['Converted', 'Lost'])
             ->whereNotNull('next_follow_up')
@@ -25,9 +26,6 @@ class DashboardController extends Controller
             ->count();
         $customersCount = Customer::count();
         $bookingsCount = Booking::count();
-        $bookingValue = (float) Booking::sum('final_amount');
-        $paymentsReceived = (float) Payment::sum('amount');
-        $outstandingBalance = (float) Booking::sum('balance_amount');
         $invoicesCount = Invoice::count();
         $packagesCount = Package::count();
         $tax = CrmTaxSetting::first();
@@ -37,10 +35,18 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $allBookings = Booking::select('booking_date', 'created_at', 'booking_status', 'tour_type')->get();
+        $statusCounts = [
+            'Confirmed' => $allBookings->where('booking_status', 'Confirmed')->count(),
+            'Enquiry' => $allBookings->where('booking_status', 'Enquiry')->count(),
+            'On Tour' => $allBookings->where('booking_status', 'On Tour')->count(),
+            'Completed' => $allBookings->where('booking_status', 'Completed')->count(),
+            'Cancelled' => $allBookings->where('booking_status', 'Cancelled')->count(),
+        ];
+
         // Last 6 months booking trend
         $trendLabels = [];
         $trendCounts = [];
-        $allBookings = Booking::select('booking_date', 'created_at', 'booking_status')->get();
         for ($i = 5; $i >= 0; $i--) {
             $month = Carbon::now()->startOfMonth()->subMonths($i);
             $ym = $month->format('Y-m');
@@ -52,17 +58,43 @@ class DashboardController extends Controller
             })->count();
         }
 
-        $statusCounts = [
-            'Confirmed' => $allBookings->where('booking_status', 'Confirmed')->count(),
-            'Enquiry' => $allBookings->where('booking_status', 'Enquiry')->count(),
-            'On Tour' => $allBookings->where('booking_status', 'On Tour')->count(),
-            'Completed' => $allBookings->where('booking_status', 'Completed')->count(),
-            'Cancelled' => $allBookings->where('booking_status', 'Cancelled')->count(),
-        ];
-
         $customers = Customer::orderBy('full_name')->get();
         $packages = Package::orderBy('package_name')->get();
         $bookings = Booking::with('customer')->orderByDesc('created_at')->get();
+
+        if (! $isAdmin) {
+            $domesticCount = $allBookings->filter(fn ($b) => ($b->tour_type ?: 'Domestic') === 'Domestic')->count();
+            $internationalCount = $allBookings->filter(fn ($b) => $b->tour_type === 'International')->count();
+            $followUpLeads = Lead::whereNotIn('status', ['Converted', 'Lost'])
+                ->orderByRaw('CASE WHEN next_follow_up IS NULL THEN 1 ELSE 0 END, next_follow_up ASC')
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get();
+
+            return view('employee-dashboard', compact(
+                'openLeads',
+                'dueLeadsCount',
+                'customersCount',
+                'bookingsCount',
+                'invoicesCount',
+                'packagesCount',
+                'tax',
+                'recentBookings',
+                'statusCounts',
+                'trendLabels',
+                'trendCounts',
+                'domesticCount',
+                'internationalCount',
+                'followUpLeads',
+                'customers',
+                'packages',
+                'bookings',
+            ));
+        }
+
+        $bookingValue = (float) Booking::sum('final_amount');
+        $paymentsReceived = (float) Payment::sum('amount');
+        $outstandingBalance = (float) Booking::sum('balance_amount');
 
         return view('dashboard', compact(
             'openLeads',

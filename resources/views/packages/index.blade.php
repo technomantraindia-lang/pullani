@@ -55,11 +55,13 @@
 <td>
 <div class="actions">
 <button type="button" class="btn secondary btn-icon" title="Edit package" aria-label="Edit package" onclick='window.openForm("packages", @json($r))'><x-action-icon name="edit" /></button>
+@if(auth()->user()?->isAdmin())
 <form method="POST" action="{{ route('packages.destroy', $r) }}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
 @csrf
 @method('DELETE')
 <button type="submit" class="btn danger btn-icon" title="Delete package" aria-label="Delete package"><x-action-icon name="delete" /></button>
 </form>
+@endif
 </div>
 </td>
 </tr>

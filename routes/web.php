@@ -6,6 +6,7 @@ use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CustomerChecklistController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LeadController;
@@ -30,6 +31,7 @@ Route::middleware('signed:relative')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    // Accessible to both Admin and Employee (Dashboard + Sales & CRM + Customer Ledger)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/search', [DashboardController::class, 'search'])->name('global.search');
 
@@ -37,22 +39,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/leads/print', [LeadController::class, 'print'])->name('leads.print');
     Route::post('/leads/{lead}/convert', [LeadController::class, 'convert'])->name('leads.convert');
     Route::patch('/leads/{lead}/status', [LeadController::class, 'updateStatus'])->name('leads.status');
-    Route::resource('leads', LeadController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('leads', LeadController::class)->only(['index', 'store', 'update']);
 
-    Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::resource('packages', PackageController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update']);
+    Route::resource('packages', PackageController::class)->only(['index', 'store', 'update']);
     Route::patch('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status');
-    Route::resource('bookings', BookingController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::resource('payments', PaymentController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::resource('vendors', VendorController::class)->only(['index', 'store', 'update', 'destroy']);
-
-    Route::get('/vendor-payments', [VendorTransactionController::class, 'paymentsIndex'])->name('vendor-payments.index');
-    Route::resource('vendor-transactions', VendorTransactionController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::resource('expenses', ExpenseController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('bookings', BookingController::class)->only(['index', 'store', 'update']);
+    Route::resource('payments', PaymentController::class)->only(['index', 'store', 'update']);
 
     Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
     Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
-    Route::resource('invoices', InvoiceController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('invoices', InvoiceController::class)->only(['index', 'store', 'update']);
 
     Route::get('/customer-checklist', [CustomerChecklistController::class, 'index'])->name('customer-checklist.index');
     Route::get('/communications', [CommunicationController::class, 'index'])->name('communications.index');
@@ -60,22 +57,42 @@ Route::middleware('auth')->group(function () {
     Route::get('/customer-ledger', [LedgerController::class, 'customerLedger'])->name('customer-ledger.index');
     Route::get('/customer-ledger/print', [LedgerController::class, 'printCustomerLedger'])->name('customer-ledger.print');
 
-    Route::get('/vendor-ledger', [LedgerController::class, 'vendorLedger'])->name('vendor-ledger.index');
-    Route::get('/vendor-ledger/print', [LedgerController::class, 'printVendorLedger'])->name('vendor-ledger.print');
+    // Admin-only routes (Delete records, Vendors & Expenses, Reports, System & Employees)
+    Route::middleware('admin')->group(function () {
+        Route::resource('leads', LeadController::class)->only(['destroy']);
+        Route::resource('customers', CustomerController::class)->only(['destroy']);
+        Route::resource('packages', PackageController::class)->only(['destroy']);
+        Route::resource('bookings', BookingController::class)->only(['destroy']);
+        Route::resource('payments', PaymentController::class)->only(['destroy']);
+        Route::resource('invoices', InvoiceController::class)->only(['destroy']);
 
-    Route::get('/accounts-ledger', [LedgerController::class, 'accountsLedger'])->name('accounts-ledger.index');
-    Route::get('/accounts-ledger/print', [LedgerController::class, 'printAccountsLedger'])->name('accounts-ledger.print');
+        Route::resource('vendors', VendorController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::get('/vendor-payments', [VendorTransactionController::class, 'paymentsIndex'])->name('vendor-payments.index');
+        Route::resource('vendor-transactions', VendorTransactionController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('expenses', ExpenseController::class)->only(['index', 'store', 'update', 'destroy']);
 
-    Route::get('/outstanding', [LedgerController::class, 'outstanding'])->name('outstanding.index');
-    Route::get('/outstanding/print', [LedgerController::class, 'printOutstanding'])->name('outstanding.print');
+        Route::get('/vendor-ledger', [LedgerController::class, 'vendorLedger'])->name('vendor-ledger.index');
+        Route::get('/vendor-ledger/print', [LedgerController::class, 'printVendorLedger'])->name('vendor-ledger.print');
 
-    Route::get('/income-expense', [LedgerController::class, 'incomeExpense'])->name('income-expense.index');
-    Route::get('/income-expense/print', [LedgerController::class, 'printIncomeExpense'])->name('income-expense.print');
+        Route::get('/accounts-ledger', [LedgerController::class, 'accountsLedger'])->name('accounts-ledger.index');
+        Route::get('/accounts-ledger/print', [LedgerController::class, 'printAccountsLedger'])->name('accounts-ledger.print');
 
-    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-    Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
-    Route::post('/settings/gst-rules', [SettingsController::class, 'storeGstRule'])->name('settings.gst-rules.store');
-    Route::post('/settings/gst-rules/apply-existing', [SettingsController::class, 'applyDefaultToExistingInvoices'])->name('settings.gst-rules.apply-existing');
-    Route::patch('/settings/gst-rules/{rule}/default', [SettingsController::class, 'setDefaultGstRule'])->name('settings.gst-rules.default');
-    Route::delete('/settings/gst-rules/{rule}', [SettingsController::class, 'destroyGstRule'])->name('settings.gst-rules.destroy');
+        Route::get('/outstanding', [LedgerController::class, 'outstanding'])->name('outstanding.index');
+        Route::get('/outstanding/print', [LedgerController::class, 'printOutstanding'])->name('outstanding.print');
+
+        Route::get('/income-expense', [LedgerController::class, 'incomeExpense'])->name('income-expense.index');
+        Route::get('/income-expense/print', [LedgerController::class, 'printIncomeExpense'])->name('income-expense.print');
+
+        Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+        Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::post('/settings/gst-rules', [SettingsController::class, 'storeGstRule'])->name('settings.gst-rules.store');
+        Route::post('/settings/gst-rules/apply-existing', [SettingsController::class, 'applyDefaultToExistingInvoices'])->name('settings.gst-rules.apply-existing');
+        Route::patch('/settings/gst-rules/{rule}/default', [SettingsController::class, 'setDefaultGstRule'])->name('settings.gst-rules.default');
+        Route::delete('/settings/gst-rules/{rule}', [SettingsController::class, 'destroyGstRule'])->name('settings.gst-rules.destroy');
+
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+        Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+    });
 });
