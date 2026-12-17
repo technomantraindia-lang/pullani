@@ -92,6 +92,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/income-expense/pdf', [LedgerController::class, 'pdfIncomeExpense'])->name('income-expense.pdf');
         Route::get('/income-expense/print', [LedgerController::class, 'printIncomeExpense'])->name('income-expense.print');
 
+        Route::get('/profit-loss', [LedgerController::class, 'profitLoss'])->name('profit-loss.index');
+        Route::get('/profit-loss/pdf', [LedgerController::class, 'pdfProfitLoss'])->name('profit-loss.pdf');
+
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::post('/settings/gst-rules', [SettingsController::class, 'storeGstRule'])->name('settings.gst-rules.store');

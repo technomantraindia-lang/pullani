@@ -870,7 +870,7 @@ class CrmWorkflowTest extends TestCase
 
         $this->assertIsString($workbookXml);
         $this->assertStringContainsString('showSheetTabs="1"', $workbookXml);
-        foreach (['Account Summary', 'Leads', 'Customers', 'Bookings', 'Payments', 'Invoices', 'Invoice Items', 'Packages', 'Vendors', 'Vendor Transactions', 'Vendor Payments', 'Expenses', 'Customer Ledger', 'Vendor Ledger', 'All Accounts Ledger', 'Customer Outstanding', 'Vendor Outstanding', 'Income &amp; Expenses', 'Expense Categories', 'User Accounts', 'GST &amp; Tax Settings'] as $sheetTitle) {
+        foreach (['Account Summary', 'Leads', 'Customers', 'Bookings', 'Payments', 'Invoices', 'Invoice Items', 'Packages', 'Vendors', 'Vendor Transactions', 'Vendor Payments', 'Expenses', 'Customer Ledger', 'Vendor Ledger', 'All Accounts Ledger', 'Customer Outstanding', 'Vendor Outstanding', 'Income &amp; Expenses', 'Expense Categories', 'Profit &amp; Loss (Booking)', 'Profit &amp; Loss (Customer)', 'User Accounts', 'GST &amp; Tax Settings'] as $sheetTitle) {
             $this->assertStringContainsString($sheetTitle, $workbookXml);
         }
         $this->assertIsString($customersSheetXml);
@@ -881,5 +881,118 @@ class CrmWorkflowTest extends TestCase
         $this->assertIsString($customerLedgerSheetXml);
         $this->assertStringContainsString('Vikram Joshi', $customerLedgerSheetXml);
         $this->assertStringContainsString('PH-1048', $customerLedgerSheetXml);
+    }
+
+    public function test_booking_linked_expenses_and_profit_loss_statement(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Ananya Deshmukh',
+            'phone' => '9922388990',
+        ]);
+
+        $booking1 = Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-PNL-1',
+            'booking_date' => '2026-12-16',
+            'package_description' => 'Kerala 4N/5D',
+            'total_amount' => 100000,
+            'discount' => 0,
+            'final_amount' => 100000,
+            'balance_amount' => 100000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        $booking2 = Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-PNL-2',
+            'booking_date' => '2026-12-17',
+            'package_description' => 'Goa Weekend 2N/3D',
+            'total_amount' => 40000,
+            'discount' => 0,
+            'final_amount' => 40000,
+            'balance_amount' => 40000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        $vendor = Vendor::create(['vendor_name' => 'South India Travels', 'phone' => '9800011223']);
+
+        // Vendor payment on booking 1: 60,000 (Purchase entry shouldn't be double counted as payout)
+        VendorTransaction::create([
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking1->id,
+            'transaction_type' => 'Purchase / Package Cost',
+            'transaction_date' => '2026-12-16',
+            'amount' => 65000,
+        ]);
+        VendorTransaction::create([
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking1->id,
+            'transaction_type' => 'Payment to Vendor',
+            'transaction_date' => '2026-12-16',
+            'amount' => 60000,
+        ]);
+
+        // Vendor payment on booking 2: 25,000
+        VendorTransaction::create([
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking2->id,
+            'transaction_type' => 'Payment to Vendor',
+            'transaction_date' => '2026-12-17',
+            'amount' => 25000,
+        ]);
+
+        // Booking-linked expense on booking 1: 5,000 -> Booking 1 Profit = 100,000 - 60,000 - 5,000 = 35,000
+        $this->actingAs($this->user)->post('/expenses', [
+            'booking_id' => $booking1->id,
+            'expense_date' => '2026-12-16',
+            'category' => 'Cab & Transfer',
+            'description' => 'Airport pickup for Kerala tour',
+            'amount' => 5000,
+        ])->assertRedirect('/expenses');
+
+        // Booking-linked expense on booking 2: 3,000 -> Booking 2 Profit = 40,000 - 25,000 - 3,000 = 12,000
+        $this->actingAs($this->user)->post('/expenses', [
+            'booking_id' => $booking2->id,
+            'expense_date' => '2026-12-17',
+            'category' => 'Sightseeing Tickets',
+            'description' => 'Cruise tickets Goa',
+            'amount' => 3000,
+        ])->assertRedirect('/expenses');
+
+        // General unallocated expense: 2,000 -> Customer total booking profit = 47,000, Overall net = 45,000
+        $this->actingAs($this->user)->post('/expenses', [
+            'expense_date' => '2026-12-17',
+            'category' => 'Office Rent',
+            'description' => 'Monthly office maintenance',
+            'amount' => 2000,
+        ])->assertRedirect('/expenses');
+
+        $this->actingAs($this->user)->get('/expenses')
+            ->assertOk()
+            ->assertSee('PH-PNL-1')
+            ->assertSee('General / Overhead')
+            ->assertSee('expenseBookingFilter');
+
+        $this->actingAs($this->user)->get('/profit-loss')
+            ->assertOk()
+            ->assertSee('PH-PNL-1')
+            ->assertSee('PH-PNL-2')
+            ->assertSee('Ananya Deshmukh')
+            ->assertSee('₹35,000.00')
+            ->assertSee('₹12,000.00')
+            ->assertSee('₹47,000.00')
+            ->assertSee('₹45,000.00');
+
+        $this->actingAs($this->user)->get('/profit-loss/pdf?kind=booking')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->actingAs($this->user)->get('/profit-loss/pdf?kind=customer')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $employee = User::factory()->create(['role' => 'employee']);
+        $this->actingAs($employee)->get('/profit-loss')->assertForbidden();
+        $this->actingAs($employee)->get('/profit-loss/pdf')->assertForbidden();
     }
 }

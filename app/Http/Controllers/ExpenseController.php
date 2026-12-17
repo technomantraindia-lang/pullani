@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Booking;
 use App\Models\Expense;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,9 +12,10 @@ class ExpenseController extends Controller
 {
     public function index(): View
     {
-        $expenses = Expense::orderByDesc('created_at')->get();
+        $expenses = Expense::with('booking.customer')->orderByDesc('created_at')->get();
+        $bookings = Booking::with('customer')->orderByDesc('created_at')->get();
 
-        return view('expenses.index', compact('expenses'));
+        return view('expenses.index', compact('expenses', 'bookings'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -41,7 +43,8 @@ class ExpenseController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
+            'booking_id' => ['nullable', 'exists:bookings,id'],
             'expense_date' => ['required', 'date'],
             'category' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:255'],
@@ -50,5 +53,9 @@ class ExpenseController extends Controller
             'reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
         ]);
+
+        $data['booking_id'] = ($data['booking_id'] ?? null) ?: null;
+
+        return $data;
     }
 }

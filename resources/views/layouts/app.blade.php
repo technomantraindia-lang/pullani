@@ -93,7 +93,7 @@ $vendorNavActive = request()->routeIs('vendors.*', 'vendor-transactions.*', 'ven
 </div>
 
 @php
-$ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'outstanding.*', 'income-expense.*');
+$ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'outstanding.*', 'income-expense.*', 'profit-loss.*');
 @endphp
 <div class="nav-group">
 <button type="button" class="nav-group-toggle {{ $ledgerNavActive ? 'is-open has-active' : '' }}" aria-expanded="{{ $ledgerNavActive ? 'true' : 'false' }}" aria-controls="ledgersNavSubmenu" onclick="window.toggleNavGroup('ledgersNavSubmenu', this)">
@@ -117,6 +117,10 @@ $ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'o
 <a href="{{ route('income-expense.index') }}" class="{{ request()->routeIs('income-expense.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></span>
 <span>Income &amp; Expenses</span>
+</a>
+<a href="{{ route('profit-loss.index') }}" class="{{ request()->routeIs('profit-loss.*') ? 'active' : '' }}">
+<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+<span>Profit &amp; Loss</span>
 </a>
 </div>
 </div>

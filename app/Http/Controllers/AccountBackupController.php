@@ -35,7 +35,7 @@ class AccountBackupController extends Controller
         $vendors = Vendor::with('transactions')->orderBy('vendor_name')->get();
         $vendorTx = VendorTransaction::with(['vendor', 'booking.customer'])->orderByDesc('transaction_date')->orderByDesc('created_at')->get();
         $vendorPaymentsOnly = $vendorTx->where('transaction_type', 'Payment to Vendor')->values();
-        $expenses = Expense::orderByDesc('expense_date')->orderByDesc('created_at')->get();
+        $expenses = Expense::with('booking.customer')->orderByDesc('expense_date')->orderByDesc('created_at')->get();
         $employees = User::orderBy('name')->get();
         $gstRules = GstRule::orderByDesc('is_default')->orderBy('rate')->get();
         $taxSetting = CrmTaxSetting::first();
@@ -72,6 +72,7 @@ class AccountBackupController extends Controller
             'net_cash_movement' => 0.0,
         ];
         $incomeExpenseDetails = $this->accounting->incomeExpenseDetails();
+        $profitLoss = $this->accounting->profitAndLossReport();
 
         $invoiceItemRows = [];
         foreach ($invoices as $inv) {
@@ -317,10 +318,12 @@ class AccountBackupController extends Controller
             ],
             [
                 'title' => 'Expenses',
-                'headers' => ['Expense ID', 'Expense Date', 'Category', 'Description', 'Amount', 'Payment Mode', 'Reference', 'Notes', 'Created At'],
+                'headers' => ['Expense ID', 'Expense Date', 'Booking Ref', 'Customer', 'Category', 'Description', 'Amount', 'Payment Mode', 'Reference', 'Notes', 'Created At'],
                 'rows' => $expenses->map(fn (Expense $e) => [
                     (string) $e->id,
                     $e->expense_date ?: '',
+                    $e->booking ? $e->booking->referenceLabel() : 'General / Overhead',
+                    $e->booking?->customer?->full_name ?: '',
                     $e->category,
                     $e->description,
                     (float) ($e->amount ?? 0),
@@ -411,6 +414,36 @@ class AccountBackupController extends Controller
                 ], $incomeExpenseDetails['expenseByCategory'] ?? []),
             ],
             [
+                'title' => 'Profit & Loss (Booking)',
+                'headers' => ['Booking Ref', 'Booking Date', 'Customer', 'Package / Tour', 'Status', 'Booking Amount', 'Vendor Payment', 'Booking Expense', 'Profit / Loss', 'Margin (%)'],
+                'rows' => array_map(fn (array $r) => [
+                    $r['booking_ref'],
+                    $r['booking_date'],
+                    $r['customer_name'],
+                    $r['package_name'],
+                    $r['booking_status'],
+                    (float) $r['booking_amount'],
+                    (float) $r['vendor_payment'],
+                    (float) $r['booking_expense'],
+                    (float) $r['profit'],
+                    (float) $r['margin_pct'],
+                ], $profitLoss['bookingRows'] ?? []),
+            ],
+            [
+                'title' => 'Profit & Loss (Customer)',
+                'headers' => ['Customer Name', 'Phone', 'Bookings Count', 'Booking Amount', 'Vendor Payment', 'Booking Expense', 'Profit / Loss', 'Margin (%)'],
+                'rows' => array_map(fn (array $r) => [
+                    $r['customer_name'],
+                    $r['phone'],
+                    (int) $r['bookings_count'],
+                    (float) $r['booking_amount'],
+                    (float) $r['vendor_payment'],
+                    (float) $r['booking_expense'],
+                    (float) $r['profit'],
+                    (float) $r['margin_pct'],
+                ], $profitLoss['customerRows'] ?? []),
+            ],
+            [
                 'title' => 'User Accounts',
                 'headers' => ['User ID', 'Name', 'Login ID (Email)', 'Role', 'Phone', 'Designation', 'Created At'],
                 'rows' => $employees->map(fn (User $u) => [
@@ -448,14 +481,16 @@ class AccountBackupController extends Controller
         $summaryRows = [
             ['Company', 'PULLANI HOLIDAYS (CRM 7)', 'ISO 9001:2015 Certified Company · Estd. 2018'],
             ['Backup Generated At', $exportedAt, 'IST (Asia/Kolkata)'],
-            ['Exported By', $exportedBy, 'Complete 21-Sheet Account Backup'],
+            ['Exported By', $exportedBy, 'Complete '.(count($dataSheets) + 1).'-Sheet Account Backup'],
             ['Total Booking Value (INR)', $totalBookingValue, 'Final booking amount across all bookings'],
             ['Payments Received (INR)', $totalCustomerPaid, 'Total customer receipts'],
             ['Customer Outstanding (INR)', $totalCustomerBalance, 'Total receivable balance'],
             ['Vendor Purchases (INR)', $totalVendorPurchases, 'Total supplier payable billed'],
             ['Vendor Payments (INR)', $totalVendorPayments, 'Total paid to suppliers'],
             ['Vendor Payable Balance (INR)', $totalVendorPayable, 'Remaining supplier payable'],
-            ['Business Expenses (INR)', $totalExpenses, 'Total overhead expenses'],
+            ['Business Expenses (INR)', $totalExpenses, 'Total overhead & booking expenses'],
+            ['Booking Profit (INR)', (float) ($profitLoss['summary']['booking_profit'] ?? 0), 'Booking Amount - Vendor Payment - Booking Expense'],
+            ['Overall Net Profit (INR)', (float) ($profitLoss['summary']['overall_net_profit'] ?? 0), 'Booking Profit minus unallocated vendor/general expenses'],
             ['Net Cash Movement (INR)', (float) $incomeExpenseSummary['net_cash_movement'], 'Customer receipts - Vendor payouts - Business expenses'],
             ['--- INCLUDED EXCEL TABS ---', count($dataSheets) + 1, 'Check the tabs at the bottom of Excel to view each module'],
         ];

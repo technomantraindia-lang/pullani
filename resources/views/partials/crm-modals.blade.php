@@ -2,7 +2,10 @@
 $csrf = csrf_token();
 $modalCustomers = ($customers ?? collect())->map(fn($c) => ['id' => $c->id, 'full_name' => $c->full_name])->values();
 $modalPackages = ($packages ?? collect())->map(fn($p) => ['id' => $p->id, 'package_name' => $p->package_name])->values();
-$modalBookings = ($bookings ?? collect())->map(fn($b) => ['id' => $b->id, 'label' => $b->referenceLabel()])->values();
+$modalBookings = ($bookings ?? collect())->map(fn($b) => [
+    'id' => $b->id,
+    'label' => $b->referenceLabel().($b->relationLoaded('customer') && $b->customer ? ' · '.$b->customer->full_name : ''),
+])->values();
 $modalVendors = ($vendors ?? collect())->map(fn($v) => ['id' => $v->id, 'vendor_name' => $v->vendor_name])->values();
 $modalTaxSetting = $taxSetting ?? $tax ?? \App\Models\CrmTaxSetting::first();
 $modalGstRulesCollection = $gstRules ?? \App\Models\GstRule::where('is_active', true)->orderByDesc('is_default')->orderBy('rate')->get();
@@ -102,8 +105,8 @@ window.CRM_DEFS = {
   },
   expenses:{
     title:'Business expenses',
-    subtitle:'Log operational & overhead business expenses',
-    fields:[['expense_date','Expense date','date',1],['category','Category','text',1],['description','Description','text',1],['amount','Amount (₹)','number',1],['payment_method','Payment method','select',0,['Cash','UPI','Bank Transfer','Card','Cheque','Other']],['reference','Reference','text'],['notes','Notes','textarea']]
+    subtitle:'Log booking-specific or general office operational expenses',
+    fields:[['expense_date','Expense date','date',1],['booking_id','Booking ID (Optional)','booking'],['category','Category','text',1],['description','Description','text',1],['amount','Amount (₹)','number',1],['payment_method','Payment method','select',0,['Cash','UPI','Bank Transfer','Card','Cheque','Other']],['reference','Reference','text',0,null,1],['notes','Notes','textarea']]
   },
   invoices:{
     title:'Invoices',

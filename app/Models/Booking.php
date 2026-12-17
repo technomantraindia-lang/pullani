@@ -73,4 +73,9 @@ class Booking extends Model
     {
         return $this->hasMany(VendorTransaction::class);
     }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
 }

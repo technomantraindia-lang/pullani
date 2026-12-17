@@ -325,4 +325,24 @@ class LedgerController extends Controller
             'moneyCols' => ['customer_receipts', 'vendor_payments', 'business_expenses', 'net_cash_movement'],
         ]);
     }
+
+    public function profitLoss(): View
+    {
+        return view('ledgers.profit-loss', $this->accounting->profitAndLossReport());
+    }
+
+    public function pdfProfitLoss(Request $request): Response
+    {
+        $kind = $request->query('kind', 'booking') === 'customer' ? 'customer' : 'booking';
+        $report = $this->accounting->profitAndLossReport();
+        $report['kind'] = $kind;
+
+        $file = $kind === 'customer'
+            ? 'Pullani_Holidays_Customer_Profit_Loss.pdf'
+            : 'Pullani_Holidays_Booking_Profit_Loss.pdf';
+
+        return Pdf::loadView('print.profit-loss-pdf', $report)
+            ->setPaper('a4', 'landscape')
+            ->download($file);
+    }
 }
