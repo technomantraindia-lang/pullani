@@ -816,4 +816,70 @@ class CrmWorkflowTest extends TestCase
             ->assertSessionHas('success');
         $this->assertDatabaseMissing('users', ['id' => $employee->id]);
     }
+
+    public function test_admin_can_download_full_account_excel_backup(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Vikram Joshi',
+            'phone' => '9819255667',
+            'city' => 'Thane',
+        ]);
+
+        Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-1048',
+            'booking_date' => '2026-12-16',
+            'tour_type' => 'International',
+            'package_description' => 'Bali Honeymoon Special',
+            'flight_pnr' => 'BALI99',
+            'total_amount' => 90000,
+            'final_amount' => 90000,
+            'balance_amount' => 90000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        // Employee cannot download full account backup
+        $employee = User::factory()->create(['role' => 'employee']);
+        $this->actingAs($employee)->get('/backup/excel')->assertForbidden();
+
+        // Admin sees the backup buttons on Dashboard & Settings and downloads a valid multi-sheet .xlsx
+        $this->actingAs($this->user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Full Excel Backup');
+
+        $this->actingAs($this->user)->get('/settings')
+            ->assertOk()
+            ->assertSee('Download Full Excel Backup (.xlsx)');
+
+        $res = $this->actingAs($this->user)->get('/backup/excel');
+        $res->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $binary = $res->getContent();
+        $tmp = tempnam(sys_get_temp_dir(), 'test_xlsx_');
+        file_put_contents($tmp, $binary);
+
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($tmp) === true);
+        $workbookXml = $zip->getFromName('xl/workbook.xml');
+        $bookingsSheetXml = $zip->getFromName('xl/worksheets/sheet4.xml');
+        $customersSheetXml = $zip->getFromName('xl/worksheets/sheet3.xml');
+        $customerLedgerSheetXml = $zip->getFromName('xl/worksheets/sheet13.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        $this->assertIsString($workbookXml);
+        $this->assertStringContainsString('showSheetTabs="1"', $workbookXml);
+        foreach (['Account Summary', 'Leads', 'Customers', 'Bookings', 'Payments', 'Invoices', 'Invoice Items', 'Packages', 'Vendors', 'Vendor Transactions', 'Vendor Payments', 'Expenses', 'Customer Ledger', 'Vendor Ledger', 'All Accounts Ledger', 'Customer Outstanding', 'Vendor Outstanding', 'Income &amp; Expenses', 'Expense Categories', 'User Accounts', 'GST &amp; Tax Settings'] as $sheetTitle) {
+            $this->assertStringContainsString($sheetTitle, $workbookXml);
+        }
+        $this->assertIsString($customersSheetXml);
+        $this->assertStringContainsString('Vikram Joshi', $customersSheetXml);
+        $this->assertIsString($bookingsSheetXml);
+        $this->assertStringContainsString('PH-1048', $bookingsSheetXml);
+        $this->assertStringContainsString('BALI99', $bookingsSheetXml);
+        $this->assertIsString($customerLedgerSheetXml);
+        $this->assertStringContainsString('Vikram Joshi', $customerLedgerSheetXml);
+        $this->assertStringContainsString('PH-1048', $customerLedgerSheetXml);
+    }
 }

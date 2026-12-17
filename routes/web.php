@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountBackupController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CommunicationController;
@@ -102,5 +103,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
         Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+
+        Route::get('/backup/excel', [AccountBackupController::class, 'downloadExcel'])->name('backup.excel');
     });
 });
