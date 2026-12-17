@@ -66,12 +66,12 @@ $initial = strtoupper(substr((string) ($user->name ?: $user->email ?: 'U'), 0, 1
 $vendorNavActive = request()->routeIs('vendors.*', 'vendor-transactions.*', 'vendor-payments.*', 'expenses.*');
 @endphp
 <div class="nav-group">
-<button type="button" class="nav-group-toggle {{ $vendorNavActive ? 'is-open has-active' : '' }}" aria-expanded="{{ $vendorNavActive ? 'true' : 'false' }}" aria-controls="vendorsNavSubmenu" onclick="window.toggleNavGroup('vendorsNavSubmenu', this)">
+<button type="button" class="nav-group-toggle {{ $vendorNavActive ? 'has-active' : '' }}" aria-expanded="false" aria-controls="vendorsNavSubmenu" onclick="window.toggleNavGroup('vendorsNavSubmenu', this)">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></span>
 <span class="nav-group-label">Vendors &amp; Expenses</span>
 <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
 </button>
-<div id="vendorsNavSubmenu" class="nav-submenu {{ $vendorNavActive ? 'open' : '' }}">
+<div id="vendorsNavSubmenu" class="nav-submenu">
 <a href="{{ route('vendors.index') }}" class="{{ request()->routeIs('vendors.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></span>
 <span>Vendors</span>
@@ -95,12 +95,12 @@ $vendorNavActive = request()->routeIs('vendors.*', 'vendor-transactions.*', 'ven
 $ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'outstanding.*', 'income-expense.*');
 @endphp
 <div class="nav-group">
-<button type="button" class="nav-group-toggle {{ $ledgerNavActive ? 'is-open has-active' : '' }}" aria-expanded="{{ $ledgerNavActive ? 'true' : 'false' }}" aria-controls="ledgersNavSubmenu" onclick="window.toggleNavGroup('ledgersNavSubmenu', this)">
+<button type="button" class="nav-group-toggle {{ $ledgerNavActive ? 'has-active' : '' }}" aria-expanded="false" aria-controls="ledgersNavSubmenu" onclick="window.toggleNavGroup('ledgersNavSubmenu', this)">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
 <span class="nav-group-label">Ledgers &amp; Reports</span>
 <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
 </button>
-<div id="ledgersNavSubmenu" class="nav-submenu {{ $ledgerNavActive ? 'open' : '' }}">
+<div id="ledgersNavSubmenu" class="nav-submenu">
 <a href="{{ route('customer-ledger.index') }}" class="{{ request()->routeIs('customer-ledger.*') ? 'active' : '' }}">
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
 <span>Customer Ledger</span>
@@ -328,28 +328,28 @@ window.toggleNavGroup = (submenuId, btn) => {
   const submenu = $(submenuId);
   if (!submenu) return;
   const open = !submenu.classList.contains('open');
+
+  document.querySelectorAll('.nav-submenu.open').forEach(el => {
+    if (el.id !== submenuId) el.classList.remove('open');
+  });
+  document.querySelectorAll('.nav-group-toggle.is-open').forEach(b => {
+    if (b !== btn) {
+      b.classList.remove('is-open');
+      b.setAttribute('aria-expanded', 'false');
+    }
+  });
+
   submenu.classList.toggle('open', open);
   if (btn) {
     btn.classList.toggle('is-open', open);
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  try { localStorage.setItem('crm_nav_' + submenuId, open ? '1' : '0'); } catch (e) {}
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.nav-group-toggle[aria-controls]').forEach(btn => {
-    const subId = btn.getAttribute('aria-controls');
-    const sub = subId ? $(subId) : null;
-    if (!sub || btn.classList.contains('has-active')) return;
-    try {
-      if (localStorage.getItem('crm_nav_' + subId) === '1') {
-        sub.classList.add('open');
-        btn.classList.add('is-open');
-        btn.setAttribute('aria-expanded', 'true');
-      }
-    } catch (e) {}
-  });
-});
+try {
+  localStorage.removeItem('crm_nav_vendorsNavSubmenu');
+  localStorage.removeItem('crm_nav_ledgersNavSubmenu');
+} catch (e) {}
 
 // User dropdown toggle
 const userMenuBtn = $('userMenuBtn');

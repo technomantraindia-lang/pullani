@@ -508,6 +508,11 @@ aside .brand small{
   border-color:rgba(255,255,255,.15);
   transform:none;
 }
+.nav button.nav-group-toggle:focus{outline:none}
+.nav button.nav-group-toggle:focus-visible{
+  outline:2px solid rgba(239,139,44,.6);
+  outline-offset:2px;
+}
 .nav button.nav-group-toggle.has-active{
   color:#fff;
   background:rgba(239,139,44,.14);
