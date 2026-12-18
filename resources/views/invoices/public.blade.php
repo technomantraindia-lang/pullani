@@ -84,6 +84,11 @@ body{font:12px/1.45 Arial,sans-serif;color:#1d2938;margin:0;padding:0 0 32px;bac
 .footer{text-align:center;border-top:1px solid #cbd5df;padding-top:9px;margin-top:15px;color:#536174}
 .invoice-logo{display:block;width:190px;max-width:100%;height:auto;max-height:70px;object-fit:contain;object-position:left center;margin:0 0 5px 0}
 @media(max-width:640px){
+  .share-bar{padding:10px 12px;gap:8px}
+  .share-bar-title{width:100%;font-size:13px}
+  .share-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .share-btn{justify-content:center;padding:9px 10px;font-size:12.5px}
+  .wrap{padding:10px 8px}
   .top,.grid,.bank{grid-template-columns:1fr;flex-direction:column}
   .invoice-title{text-align:left;margin-top:8px}
   .totals{width:100%}
