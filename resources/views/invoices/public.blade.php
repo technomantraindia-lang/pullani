@@ -86,7 +86,7 @@ body{font:12px/1.45 Arial,sans-serif;color:#1d2938;margin:0;padding:0 0 32px;bac
 @media(max-width:640px){
   .share-bar{padding:10px 12px;gap:8px}
   .share-bar-title{width:100%;font-size:13px}
-  .share-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .share-actions{width:100%;display:grid;grid-template-columns:1fr;gap:8px}
   .share-btn{justify-content:center;padding:9px 10px;font-size:12.5px}
   .wrap{padding:10px 8px}
   .top,.grid,.bank{grid-template-columns:1fr;flex-direction:column}
@@ -111,8 +111,7 @@ body{font:12px/1.45 Arial,sans-serif;color:#1d2938;margin:0;padding:0 0 32px;bac
 <span>Pullani Holidays &mdash; Invoice {{ $invoice->invoice_number }}</span>
 </div>
 <div class="share-actions">
-<a href="{{ $pdfDownloadUrl }}" class="share-btn primary">Download PDF</a>
-<button type="button" class="share-btn secondary" onclick="window.print()">Print</button>
+<button type="button" class="share-btn primary" onclick="window.print()">Print / Save PDF</button>
 </div>
 </div>
 <div class="wrap">

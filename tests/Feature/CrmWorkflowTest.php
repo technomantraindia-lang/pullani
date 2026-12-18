@@ -354,7 +354,8 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('Taxable / Invoice Amount')
             ->assertSee('GST (Tour Package GST 5%)')
             ->assertSee('₹5,000.00')
-            ->assertSee('Download PDF');
+            ->assertDontSee('Download PDF')
+            ->assertSee('Print / Save PDF');
 
         $pdfShareUrl = URL::signedRoute('invoices.public-pdf', $invoice, absolute: false);
         $pdfRes = $this->get($pdfShareUrl)
