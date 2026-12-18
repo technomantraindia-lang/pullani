@@ -357,9 +357,10 @@ class CrmWorkflowTest extends TestCase
             ->assertSee('Download PDF');
 
         $pdfShareUrl = URL::signedRoute('invoices.public-pdf', $invoice, absolute: false);
-        $this->get($pdfShareUrl)
+        $pdfRes = $this->get($pdfShareUrl)
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame(1, preg_match_all('/\/Type\s*\/Page\b/', $pdfRes->getContent()));
 
         // Payment confirmation WhatsApp text (Previous + Current + Balance)
         $firstPayment = $booking->payments()->firstOrFail();

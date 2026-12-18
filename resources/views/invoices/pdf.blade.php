@@ -19,12 +19,12 @@ $logoSrc = file_exists($logoPath)
 <meta charset="utf-8">
 <title>Invoice {{ $invoice->invoice_number }}</title>
 <style>
-@page { size: A4; margin: 10mm; }
+@page { size: A4 portrait; margin: 6mm; }
 * { box-sizing: border-box; }
 body {
   font-family: 'DejaVu Sans', Arial, sans-serif;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 9.5px;
+  line-height: 1.32;
   color: #1d2938;
   margin: 0;
   padding: 0;
@@ -33,39 +33,40 @@ body {
 .sheet {
   width: 100%;
   border: 1px solid #cbd5df;
-  padding: 18px 20px;
+  padding: 12px 15px;
 }
 .header-table {
   width: 100%;
   border-collapse: collapse;
-  border-bottom: 3px solid #d97706;
+  border-bottom: 2.5px solid #d97706;
 }
 .header-table td {
   vertical-align: top;
-  padding-bottom: 12px;
+  padding-bottom: 7px;
 }
 .invoice-logo {
   display: block;
-  width: 175px;
+  width: 145px;
   height: auto;
-  margin: 0 0 5px 0;
+  margin: 0 0 3px 0;
 }
 .tag {
   color: #ef8b2c;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: bold;
-  letter-spacing: 1.2px;
-  margin-bottom: 4px;
+  letter-spacing: 1px;
+  margin-bottom: 2px;
 }
 .invoice-title {
   text-align: right;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: bold;
   color: #0d2b45;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .small {
-  font-size: 10.5px;
+  font-size: 9px;
+  line-height: 1.35;
   color: #536174;
   margin: 0;
 }
@@ -73,13 +74,16 @@ body {
   background: #0d2b45;
   color: #ffffff;
   font-weight: bold;
-  font-size: 11px;
-  padding: 6px 9px;
-  margin: 14px 0 8px;
+  font-size: 9.5px;
+  letter-spacing: .3px;
+  padding: 4px 8px;
+  margin: 9px 0 5px;
+  page-break-after: avoid;
 }
 .two-col {
   width: 100%;
   border-collapse: collapse;
+  page-break-inside: avoid;
 }
 .two-col td {
   width: 50%;
@@ -87,7 +91,7 @@ body {
   padding: 0 10px 0 0;
 }
 .two-col p {
-  margin: 3px 0;
+  margin: 1.5px 0;
 }
 .label {
   font-weight: bold;
@@ -96,7 +100,7 @@ body {
 .service {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 4px;
+  margin-top: 3px;
 }
 .service th {
   background: #f3f6fa;
@@ -106,8 +110,9 @@ body {
 }
 .service th, .service td {
   border: 1px solid #cbd5df;
-  padding: 6px 7px;
+  padding: 4.5px 6px;
   vertical-align: top;
+  font-size: 9.3px;
 }
 .num {
   text-align: right;
@@ -116,35 +121,40 @@ body {
 .totals-wrap {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 6px;
+  margin-top: 4px;
+  page-break-inside: avoid;
 }
 .totals {
-  width: 290px;
+  width: 270px;
   border-collapse: collapse;
   margin-left: auto;
 }
 .totals td {
-  padding: 5px 8px;
+  padding: 3.5px 7px;
   border-bottom: 1px solid #e2e8f0;
+  font-size: 9.5px;
 }
 .grand td {
-  font-size: 14px;
+  font-size: 11.5px;
   font-weight: bold;
   background: #fff4e8;
   color: #0d2b45;
   border-bottom: 1px solid #e2e8f0;
 }
 .terms {
-  padding-left: 18px;
-  margin: 5px 0;
+  padding-left: 16px;
+  margin: 3px 0;
+  page-break-inside: avoid;
 }
 .terms li {
-  margin: 3px 0;
+  margin: 1.5px 0;
+  font-size: 9px;
 }
 .sign-table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 26px;
+  margin-top: 14px;
+  page-break-inside: avoid;
 }
 .sign-table td {
   width: 50%;
@@ -153,10 +163,10 @@ body {
 .footer {
   text-align: center;
   border-top: 1px solid #cbd5df;
-  padding-top: 8px;
-  margin-top: 16px;
+  padding-top: 6px;
+  margin-top: 9px;
   color: #536174;
-  font-size: 10.5px;
+  font-size: 9px;
 }
 </style>
 </head>
@@ -229,7 +239,7 @@ $amount = (float) ($x['amount'] ?? ((float) ($x['qty'] ?? 0) * $rate));
 </tbody>
 </table>
 
-<p style="margin:8px 0 4px"><b>Amount in Words:</b> {{ CrmFormat::amountInWords($grand) }}</p>
+<p style="margin:5px 0 3px;font-size:9.3px"><b>Amount in Words:</b> {{ CrmFormat::amountInWords($grand) }}</p>
 
 <table class="totals-wrap">
 <tr>
@@ -276,7 +286,7 @@ $amount = (float) ($x['amount'] ?? ((float) ($x['qty'] ?? 0) * $rate));
 <td><b>Customer Signature</b></td>
 <td style="text-align:right">
 <div style="display:inline-block;text-align:center">
-<b>For PULLANI HOLIDAYS</b><br><br><br>
+<b>For PULLANI HOLIDAYS</b><br><br>
 Authorised Signatory
 </div>
 </td>
