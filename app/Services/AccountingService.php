@@ -337,7 +337,7 @@ class AccountingService
 
     /**
      * Build Booking-ID-wise and Customer-wise Profit & Loss report:
-     * Profit = Booking Amount - Vendor Payment - Booking Expense.
+     * Profit = Booking Amount - Vendor Purchase - Booking Expense.
      *
      * @return array<string, mixed>
      */
@@ -353,11 +353,11 @@ class AccountingService
 
         foreach ($bookings as $b) {
             $bookingAmount = (float) ($b->final_amount ?? max(0.0, (float) $b->total_amount - (float) $b->discount));
-            $vendorPayment = (float) $b->vendorTransactions
-                ->where('transaction_type', 'Payment to Vendor')
+            $vendorPurchase = (float) $b->vendorTransactions
+                ->where('transaction_type', '!=', 'Payment to Vendor')
                 ->sum('amount');
             $bookingExpense = (float) $b->expenses->sum('amount');
-            $profit = $bookingAmount - $vendorPayment - $bookingExpense;
+            $profit = $bookingAmount - $vendorPurchase - $bookingExpense;
             $marginPct = $bookingAmount > 0 ? round(($profit / $bookingAmount) * 100, 1) : 0.0;
 
             $cid = (string) ($b->customer_id ?: 'unknown');
@@ -375,7 +375,7 @@ class AccountingService
                 'tour_type' => $b->tour_type ?: 'Domestic',
                 'booking_status' => $b->booking_status ?: 'Enquiry',
                 'booking_amount' => $bookingAmount,
-                'vendor_payment' => $vendorPayment,
+                'vendor_purchase' => $vendorPurchase,
                 'booking_expense' => $bookingExpense,
                 'profit' => $profit,
                 'margin_pct' => $marginPct,
@@ -388,7 +388,7 @@ class AccountingService
                     'phone' => $customerPhone,
                     'bookings_count' => 0,
                     'booking_amount' => 0.0,
-                    'vendor_payment' => 0.0,
+                    'vendor_purchase' => 0.0,
                     'booking_expense' => 0.0,
                     'profit' => 0.0,
                     'margin_pct' => 0.0,
@@ -397,7 +397,7 @@ class AccountingService
 
             $customerMap[$cid]['bookings_count']++;
             $customerMap[$cid]['booking_amount'] += $bookingAmount;
-            $customerMap[$cid]['vendor_payment'] += $vendorPayment;
+            $customerMap[$cid]['vendor_purchase'] += $vendorPurchase;
             $customerMap[$cid]['booking_expense'] += $bookingExpense;
             $customerMap[$cid]['profit'] += $profit;
         }
@@ -413,15 +413,15 @@ class AccountingService
         usort($customerRows, fn (array $a, array $b): int => $b['profit'] <=> $a['profit']);
 
         $totalBookingAmount = array_reduce($bookingRows, fn (float $n, array $r) => $n + $r['booking_amount'], 0.0);
-        $totalVendorPayment = array_reduce($bookingRows, fn (float $n, array $r) => $n + $r['vendor_payment'], 0.0);
+        $totalVendorPurchase = array_reduce($bookingRows, fn (float $n, array $r) => $n + $r['vendor_purchase'], 0.0);
         $totalBookingExpense = array_reduce($bookingRows, fn (float $n, array $r) => $n + $r['booking_expense'], 0.0);
-        $bookingProfit = $totalBookingAmount - $totalVendorPayment - $totalBookingExpense;
+        $bookingProfit = $totalBookingAmount - $totalVendorPurchase - $totalBookingExpense;
 
-        $unallocatedVendorPayments = (float) VendorTransaction::whereNull('booking_id')
-            ->where('transaction_type', 'Payment to Vendor')
+        $unallocatedVendorPurchases = (float) VendorTransaction::whereNull('booking_id')
+            ->where('transaction_type', '!=', 'Payment to Vendor')
             ->sum('amount');
         $unallocatedExpenses = (float) Expense::whereNull('booking_id')->sum('amount');
-        $overallNetProfit = $bookingProfit - $unallocatedVendorPayments - $unallocatedExpenses;
+        $overallNetProfit = $bookingProfit - $unallocatedVendorPurchases - $unallocatedExpenses;
 
         return [
             'bookingRows' => $bookingRows,
@@ -430,10 +430,10 @@ class AccountingService
                 'bookings_count' => count($bookingRows),
                 'customers_count' => count($customerRows),
                 'total_booking_amount' => $totalBookingAmount,
-                'total_vendor_payment' => $totalVendorPayment,
+                'total_vendor_purchase' => $totalVendorPurchase,
                 'total_booking_expense' => $totalBookingExpense,
                 'booking_profit' => $bookingProfit,
-                'unallocated_vendor_payments' => $unallocatedVendorPayments,
+                'unallocated_vendor_purchases' => $unallocatedVendorPurchases,
                 'unallocated_expenses' => $unallocatedExpenses,
                 'overall_net_profit' => $overallNetProfit,
                 'margin_pct' => $totalBookingAmount > 0 ? round(($bookingProfit / $totalBookingAmount) * 100, 1) : 0.0,

@@ -415,7 +415,7 @@ class AccountBackupController extends Controller
             ],
             [
                 'title' => 'Profit & Loss (Booking)',
-                'headers' => ['Booking Ref', 'Booking Date', 'Customer', 'Package / Tour', 'Status', 'Booking Amount', 'Vendor Payment', 'Booking Expense', 'Profit / Loss', 'Margin (%)'],
+                'headers' => ['Booking Ref', 'Booking Date', 'Customer', 'Package / Tour', 'Status', 'Booking Amount', 'Vendor Purchase', 'Booking Expense', 'Profit / Loss', 'Margin (%)'],
                 'rows' => array_map(fn (array $r) => [
                     $r['booking_ref'],
                     $r['booking_date'],
@@ -423,7 +423,7 @@ class AccountBackupController extends Controller
                     $r['package_name'],
                     $r['booking_status'],
                     (float) $r['booking_amount'],
-                    (float) $r['vendor_payment'],
+                    (float) $r['vendor_purchase'],
                     (float) $r['booking_expense'],
                     (float) $r['profit'],
                     (float) $r['margin_pct'],
@@ -431,13 +431,13 @@ class AccountBackupController extends Controller
             ],
             [
                 'title' => 'Profit & Loss (Customer)',
-                'headers' => ['Customer Name', 'Phone', 'Bookings Count', 'Booking Amount', 'Vendor Payment', 'Booking Expense', 'Profit / Loss', 'Margin (%)'],
+                'headers' => ['Customer Name', 'Phone', 'Bookings Count', 'Booking Amount', 'Vendor Purchase', 'Booking Expense', 'Profit / Loss', 'Margin (%)'],
                 'rows' => array_map(fn (array $r) => [
                     $r['customer_name'],
                     $r['phone'],
                     (int) $r['bookings_count'],
                     (float) $r['booking_amount'],
-                    (float) $r['vendor_payment'],
+                    (float) $r['vendor_purchase'],
                     (float) $r['booking_expense'],
                     (float) $r['profit'],
                     (float) $r['margin_pct'],
@@ -489,7 +489,7 @@ class AccountBackupController extends Controller
             ['Vendor Payments (INR)', $totalVendorPayments, 'Total paid to suppliers'],
             ['Vendor Payable Balance (INR)', $totalVendorPayable, 'Remaining supplier payable'],
             ['Business Expenses (INR)', $totalExpenses, 'Total overhead & booking expenses'],
-            ['Booking Profit (INR)', (float) ($profitLoss['summary']['booking_profit'] ?? 0), 'Booking Amount - Vendor Payment - Booking Expense'],
+            ['Booking Profit (INR)', (float) ($profitLoss['summary']['booking_profit'] ?? 0), 'Booking Amount - Vendor Purchase - Booking Expense'],
             ['Overall Net Profit (INR)', (float) ($profitLoss['summary']['overall_net_profit'] ?? 0), 'Booking Profit minus unallocated vendor/general expenses'],
             ['Net Cash Movement (INR)', (float) $incomeExpenseSummary['net_cash_movement'], 'Customer receipts - Vendor payouts - Business expenses'],
             ['--- INCLUDED EXCEL TABS ---', count($dataSheets) + 1, 'Check the tabs at the bottom of Excel to view each module'],

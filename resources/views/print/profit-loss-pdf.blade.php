@@ -8,7 +8,7 @@ $isCustomer = ($kind ?? 'booking') === 'customer';
 $docTitle = $isCustomer ? 'PROFIT & LOSS — CUSTOMER WISE' : 'PROFIT & LOSS — BOOKING ID WISE';
 $rows = $isCustomer ? $customerRows : $bookingRows;
 $totalBooking = (float) ($summary['total_booking_amount'] ?? 0);
-$totalCosts = (float) ($summary['total_vendor_payment'] ?? 0) + (float) ($summary['total_booking_expense'] ?? 0);
+$totalCosts = (float) ($summary['total_vendor_purchase'] ?? 0) + (float) ($summary['total_booking_expense'] ?? 0);
 $bookingProfit = (float) ($summary['booking_profit'] ?? 0);
 $overallNet = (float) ($summary['overall_net_profit'] ?? 0);
 $marginPct = (float) ($summary['margin_pct'] ?? 0);
@@ -41,8 +41,8 @@ $marginPct = (float) ($summary['margin_pct'] ?? 0);
 <table class="meta-box">
   <tr>
     <td><b>Report View:</b> {{ $isCustomer ? 'Customer Wise P&L' : 'Booking ID Wise P&L' }}</td>
-    <td><b>Formula:</b> Booking Amount &minus; Vendor Payment &minus; Expense = Profit</td>
-    <td><b>Unallocated Overheads:</b> {{ CrmFormat::money(($summary['unallocated_vendor_payments'] ?? 0) + ($summary['unallocated_expenses'] ?? 0)) }}</td>
+    <td><b>Formula:</b> Booking Amount &minus; Vendor Purchase &minus; Expense = Profit / Loss</td>
+    <td><b>Unallocated Overheads:</b> {{ CrmFormat::money(($summary['unallocated_vendor_purchases'] ?? 0) + ($summary['unallocated_expenses'] ?? 0)) }}</td>
     <td><b>Overall Net Profit:</b> {{ CrmFormat::money($overallNet) }}</td>
   </tr>
 </table>
@@ -54,7 +54,7 @@ $marginPct = (float) ($summary['margin_pct'] ?? 0);
       <div class="summary-val">{{ CrmFormat::money($totalBooking) }}</div>
     </td>
     <td>
-      <div class="summary-label">Vendor Payments + Booking Expenses</div>
+      <div class="summary-label">Vendor Purchase + Booking Expenses</div>
       <div class="summary-val red">{{ CrmFormat::money($totalCosts) }}</div>
     </td>
     <td>
@@ -72,7 +72,7 @@ $marginPct = (float) ($summary['margin_pct'] ?? 0);
         <th>Phone</th>
         <th class="right">Bookings</th>
         <th class="right">Booking Amount</th>
-        <th class="right">Vendor Payment</th>
+        <th class="right">Vendor Purchase</th>
         <th class="right">Booking Expense</th>
         <th class="right">Profit / Loss</th>
         <th class="right">Margin</th>
@@ -83,7 +83,7 @@ $marginPct = (float) ($summary['margin_pct'] ?? 0);
         <th>Package / Tour</th>
         <th>Status</th>
         <th class="right">Booking Amount</th>
-        <th class="right">Vendor Payment</th>
+        <th class="right">Vendor Purchase</th>
         <th class="right">Booking Expense</th>
         <th class="right">Profit / Loss</th>
         <th class="right">Margin</th>
@@ -98,7 +98,7 @@ $marginPct = (float) ($summary['margin_pct'] ?? 0);
         <td>{{ $r['phone'] }}</td>
         <td class="right">{{ $r['bookings_count'] }}</td>
         <td class="right">{{ CrmFormat::money($r['booking_amount']) }}</td>
-        <td class="right">{{ CrmFormat::money($r['vendor_payment']) }}</td>
+        <td class="right">{{ CrmFormat::money($r['vendor_purchase']) }}</td>
         <td class="right">{{ CrmFormat::money($r['booking_expense']) }}</td>
         <td class="right"><b style="color:{{ $r['profit'] >= 0 ? '#047857' : '#b91c1c' }}">{{ CrmFormat::money($r['profit']) }}</b></td>
         <td class="right">{{ $r['margin_pct'] }}%</td>
@@ -109,7 +109,7 @@ $marginPct = (float) ($summary['margin_pct'] ?? 0);
         <td>{{ $r['package_name'] }} ({{ $r['tour_type'] }})</td>
         <td>{{ $r['booking_status'] }}</td>
         <td class="right">{{ CrmFormat::money($r['booking_amount']) }}</td>
-        <td class="right">{{ CrmFormat::money($r['vendor_payment']) }}</td>
+        <td class="right">{{ CrmFormat::money($r['vendor_purchase']) }}</td>
         <td class="right">{{ CrmFormat::money($r['booking_expense']) }}</td>
         <td class="right"><b style="color:{{ $r['profit'] >= 0 ? '#047857' : '#b91c1c' }}">{{ CrmFormat::money($r['profit']) }}</b></td>
         <td class="right">{{ $r['margin_pct'] }}%</td>

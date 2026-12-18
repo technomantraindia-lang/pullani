@@ -8,12 +8,12 @@
 @php
 $activeTab = request()->query('tab') === 'customer' ? 'customer' : 'booking';
 $totalBookingAmount = (float) ($summary['total_booking_amount'] ?? 0);
-$totalVendorPayment = (float) ($summary['total_vendor_payment'] ?? 0);
+$totalVendorPurchase = (float) ($summary['total_vendor_purchase'] ?? 0);
 $totalBookingExpense = (float) ($summary['total_booking_expense'] ?? 0);
 $bookingProfit = (float) ($summary['booking_profit'] ?? 0);
 $marginPct = (float) ($summary['margin_pct'] ?? 0);
 $unallocExp = (float) ($summary['unallocated_expenses'] ?? 0);
-$unallocVend = (float) ($summary['unallocated_vendor_payments'] ?? 0);
+$unallocVend = (float) ($summary['unallocated_vendor_purchases'] ?? 0);
 $overallNet = (float) ($summary['overall_net_profit'] ?? 0);
 @endphp
 
@@ -21,7 +21,7 @@ $overallNet = (float) ($summary['overall_net_profit'] ?? 0);
 <div>
 <span class="hero-badge">Accounts &middot; Profit &amp; Loss</span>
 <h1>Profit &amp; Loss Statement</h1>
-<div class="muted">Booking amount &minus; vendor payments &minus; booking expenses = Profit (viewable Booking ID wise &amp; Customer wise).</div>
+<div class="muted">Booking amount &minus; vendor purchase &minus; booking expenses = Profit / Loss (Booking ID wise &amp; Customer wise).</div>
 </div>
 <div class="actions">
 <a href="{{ route('profit-loss.index', ['tab' => $activeTab]) }}" id="pnlRefreshBtn" class="btn secondary">Refresh</a>
@@ -40,9 +40,9 @@ $overallNet = (float) ($summary['overall_net_profit'] ?? 0);
 </div>
 <div class="stat">
 <div class="stat-info">
-<span class="muted">Vendor Payments</span>
-<strong>{{ CrmFormat::money($totalVendorPayment) }}</strong>
-<span class="stat-sub">Booking-linked supplier payouts</span>
+<span class="muted">Vendor Purchase</span>
+<strong>{{ CrmFormat::money($totalVendorPurchase) }}</strong>
+<span class="stat-sub">Booking-linked supplier purchases</span>
 </div>
 <div class="stat-icon tone-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
 </div>
@@ -91,7 +91,7 @@ Customer Wise <span class="tab-cnt">{{ count($customerRows) }}</span>
 @if(empty($bookingRows))
 <div class="empty-box">
 <div><b>No bookings recorded yet</b></div>
-<div class="muted" style="margin:4px 0 14px">Add bookings, vendor payments, and booking expenses to view Booking ID wise Profit &amp; Loss.</div>
+<div class="muted" style="margin:4px 0 14px">Add bookings, vendor purchases, and booking expenses to view Booking ID wise Profit &amp; Loss.</div>
 <a href="{{ route('bookings.index') }}" class="btn small">Go to Bookings</a>
 </div>
 @else
@@ -104,7 +104,7 @@ Customer Wise <span class="tab-cnt">{{ count($customerRows) }}</span>
 <th>Package / Tour</th>
 <th>Status</th>
 <th class="right">Booking Amount</th>
-<th class="right">Vendor Payment</th>
+<th class="right">Vendor Purchase</th>
 <th class="right">Booking Expense</th>
 <th class="right">Profit / Loss</th>
 <th class="right">Margin</th>
@@ -124,7 +124,7 @@ Customer Wise <span class="tab-cnt">{{ count($customerRows) }}</span>
 <td>{{ $r['package_name'] }} <span class="pill p-cold" style="margin-left:4px">{{ $r['tour_type'] }}</span></td>
 <td><span class="pill">{{ $r['booking_status'] }}</span></td>
 <td class="right">{{ CrmFormat::money($r['booking_amount']) }}</td>
-<td class="right amt-debit">{{ CrmFormat::money($r['vendor_payment']) }}</td>
+<td class="right amt-debit">{{ CrmFormat::money($r['vendor_purchase']) }}</td>
 <td class="right amt-debit">{{ CrmFormat::money($r['booking_expense']) }}</td>
 <td class="right"><b style="color:{{ $r['profit'] >= 0 ? '#047857' : '#b91c1c' }}">{{ CrmFormat::money($r['profit']) }}</b></td>
 <td class="right"><span class="pill {{ $r['profit'] >= 0 ? 's-confirmed' : 's-cancelled' }}">{{ $r['margin_pct'] }}%</span></td>
@@ -166,7 +166,7 @@ Customer Wise <span class="tab-cnt">{{ count($customerRows) }}</span>
 <th>Phone</th>
 <th class="right">Bookings</th>
 <th class="right">Booking Amount</th>
-<th class="right">Vendor Payment</th>
+<th class="right">Vendor Purchase</th>
 <th class="right">Booking Expense</th>
 <th class="right">Profit / Loss</th>
 <th class="right">Margin</th>
@@ -179,7 +179,7 @@ Customer Wise <span class="tab-cnt">{{ count($customerRows) }}</span>
 <td>{{ $r['phone'] }}</td>
 <td class="right">{{ $r['bookings_count'] }}</td>
 <td class="right">{{ CrmFormat::money($r['booking_amount']) }}</td>
-<td class="right amt-debit">{{ CrmFormat::money($r['vendor_payment']) }}</td>
+<td class="right amt-debit">{{ CrmFormat::money($r['vendor_purchase']) }}</td>
 <td class="right amt-debit">{{ CrmFormat::money($r['booking_expense']) }}</td>
 <td class="right"><b style="color:{{ $r['profit'] >= 0 ? '#047857' : '#b91c1c' }}">{{ CrmFormat::money($r['profit']) }}</b></td>
 <td class="right"><span class="pill {{ $r['profit'] >= 0 ? 's-confirmed' : 's-cancelled' }}">{{ $r['margin_pct'] }}%</span></td>

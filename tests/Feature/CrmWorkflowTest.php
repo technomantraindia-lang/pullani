@@ -918,7 +918,7 @@ class CrmWorkflowTest extends TestCase
 
         $vendor = Vendor::create(['vendor_name' => 'South India Travels', 'phone' => '9800011223']);
 
-        // Vendor payment on booking 1: 60,000 (Purchase entry shouldn't be double counted as payout)
+        // Vendor purchase on booking 1: 65,000 (Payment to Vendor 60,000 shouldn't affect P&L cost)
         VendorTransaction::create([
             'vendor_id' => $vendor->id,
             'booking_id' => $booking1->id,
@@ -934,16 +934,16 @@ class CrmWorkflowTest extends TestCase
             'amount' => 60000,
         ]);
 
-        // Vendor payment on booking 2: 25,000
+        // Vendor purchase on booking 2: 25,000
         VendorTransaction::create([
             'vendor_id' => $vendor->id,
             'booking_id' => $booking2->id,
-            'transaction_type' => 'Payment to Vendor',
+            'transaction_type' => 'Purchase / Package Cost',
             'transaction_date' => '2026-12-17',
             'amount' => 25000,
         ]);
 
-        // Booking-linked expense on booking 1: 5,000 -> Booking 1 Profit = 100,000 - 60,000 - 5,000 = 35,000
+        // Booking-linked expense on booking 1: 5,000 -> Booking 1 Profit = 100,000 - 65,000 - 5,000 = 30,000
         $this->actingAs($this->user)->post('/expenses', [
             'booking_id' => $booking1->id,
             'expense_date' => '2026-12-16',
@@ -961,7 +961,7 @@ class CrmWorkflowTest extends TestCase
             'amount' => 3000,
         ])->assertRedirect('/expenses');
 
-        // General unallocated expense: 2,000 -> Customer total booking profit = 47,000, Overall net = 45,000
+        // General unallocated expense: 2,000 -> Customer total booking profit = 42,000, Overall net = 40,000
         $this->actingAs($this->user)->post('/expenses', [
             'expense_date' => '2026-12-17',
             'category' => 'Office Rent',
@@ -977,13 +977,14 @@ class CrmWorkflowTest extends TestCase
 
         $this->actingAs($this->user)->get('/profit-loss')
             ->assertOk()
+            ->assertSee('Vendor Purchase')
             ->assertSee('PH-PNL-1')
             ->assertSee('PH-PNL-2')
             ->assertSee('Ananya Deshmukh')
-            ->assertSee('₹35,000.00')
+            ->assertSee('₹30,000.00')
             ->assertSee('₹12,000.00')
-            ->assertSee('₹47,000.00')
-            ->assertSee('₹45,000.00');
+            ->assertSee('₹42,000.00')
+            ->assertSee('₹40,000.00');
 
         $this->actingAs($this->user)->get('/profit-loss/pdf?kind=booking')
             ->assertOk()
