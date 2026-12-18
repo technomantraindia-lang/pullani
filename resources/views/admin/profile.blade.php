@@ -6,6 +6,7 @@
 @section('content')
 @php
 $initial = strtoupper(substr($admin->name ?: 'A', 0, 1));
+$isEditingProfile = $errors->hasAny(['name', 'email', 'phone', 'designation']);
 @endphp
 
 <style>
@@ -33,33 +34,75 @@ $initial = strtoupper(substr($admin->name ?: 'A', 0, 1));
   flex-shrink: 0;
   box-shadow: 0 6px 14px rgba(15, 37, 61, .18);
 }
-.pw-wrap {
+.admin-pw-wrap {
   position: relative;
+  display: flex;
+  align-items: center;
 }
-.pw-wrap input {
-  padding-right: 44px;
+.admin-pw-wrap input {
+  padding-right: 48px !important;
 }
-.pw-toggle {
+.admin-pw-eye {
   position: absolute;
-  right: 10px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   border: 0;
   background: transparent;
   color: #64748b;
   cursor: pointer;
-  padding: 4px 6px;
-  font-size: 12px;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s ease, color .15s ease;
 }
-.pw-toggle:hover {
+.admin-pw-eye:hover {
+  background: #f1f5f9;
   color: #0f253d;
+}
+.admin-pw-eye svg {
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
 }
 .field-err {
   margin-top: 5px;
   font-size: 12px;
   font-weight: 600;
   color: #dc2626;
+}
+.profile-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.profile-info-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.profile-info-item span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+.profile-info-item b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f253d;
+  word-break: break-word;
+}
+@media (max-width: 600px) {
+  .profile-info-grid { grid-template-columns: 1fr; }
 }
 </style>
 
@@ -89,7 +132,35 @@ $initial = strtoupper(substr($admin->name ?: 'A', 0, 1));
       </div>
     </div>
 
-    <form method="POST" action="{{ route('admin-profile.update') }}">
+    <div id="adminProfileView" class="{{ $isEditingProfile ? 'hidden' : '' }}">
+      <div class="profile-info-grid">
+        <div class="profile-info-item">
+          <span>Full Name</span>
+          <b>{{ $admin->name }}</b>
+        </div>
+        <div class="profile-info-item">
+          <span>Login Email</span>
+          <b>{{ $admin->email }}</b>
+        </div>
+        <div class="profile-info-item">
+          <span>Phone Number</span>
+          <b>{{ $admin->phone ?: 'Not set' }}</b>
+        </div>
+        <div class="profile-info-item">
+          <span>Designation</span>
+          <b>{{ $admin->designation ?: 'Administrator' }}</b>
+        </div>
+      </div>
+
+      <div class="card-foot" style="margin-top:18px">
+        <button type="button" id="editAdminProfileBtn" class="btn" onclick="window.toggleAdminProfileEdit(true)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Edit Profile
+        </button>
+      </div>
+    </div>
+
+    <form id="adminProfileEdit" class="{{ $isEditingProfile ? '' : 'hidden' }}" method="POST" action="{{ route('admin-profile.update') }}">
       @csrf
       @method('PUT')
 
@@ -119,7 +190,8 @@ $initial = strtoupper(substr($admin->name ?: 'A', 0, 1));
         </div>
       </div>
 
-      <div class="card-foot" style="margin-top:18px">
+      <div class="card-foot" style="margin-top:18px;gap:10px">
+        <button type="button" class="btn secondary" onclick="window.toggleAdminProfileEdit(false)">Cancel</button>
         <button type="submit" class="btn">Save Profile</button>
       </div>
     </form>
@@ -142,27 +214,33 @@ $initial = strtoupper(substr($admin->name ?: 'A', 0, 1));
       <div class="formgrid">
         <div class="field span2">
           <label for="current_password">Current Password <span class="req-star">*</span></label>
-          <div class="pw-wrap">
+          <div class="admin-pw-wrap">
             <input id="current_password" name="current_password" type="password" required autocomplete="current-password" placeholder="Enter current password">
-            <button type="button" class="pw-toggle" onclick="window.toggleAdminPw('current_password', this)">Show</button>
+            <button type="button" class="admin-pw-eye" aria-label="Show or hide password" title="Show / hide password" onclick="window.toggleAdminPw('current_password', this)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
           @error('current_password')<div class="field-err">{{ $message }}</div>@enderror
         </div>
 
         <div class="field span2">
           <label for="new_password">New Password <span class="req-star">*</span></label>
-          <div class="pw-wrap">
+          <div class="admin-pw-wrap">
             <input id="new_password" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="Enter new password (min 6 characters)">
-            <button type="button" class="pw-toggle" onclick="window.toggleAdminPw('new_password', this)">Show</button>
+            <button type="button" class="admin-pw-eye" aria-label="Show or hide password" title="Show / hide password" onclick="window.toggleAdminPw('new_password', this)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
           @error('password')<div class="field-err">{{ $message }}</div>@enderror
         </div>
 
         <div class="field span2">
           <label for="password_confirmation">Confirm New Password <span class="req-star">*</span></label>
-          <div class="pw-wrap">
+          <div class="admin-pw-wrap">
             <input id="password_confirmation" name="password_confirmation" type="password" required minlength="6" autocomplete="new-password" placeholder="Re-enter new password">
-            <button type="button" class="pw-toggle" onclick="window.toggleAdminPw('password_confirmation', this)">Show</button>
+            <button type="button" class="admin-pw-eye" aria-label="Show or hide password" title="Show / hide password" onclick="window.toggleAdminPw('password_confirmation', this)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
         </div>
       </div>
@@ -175,12 +253,27 @@ $initial = strtoupper(substr($admin->name ?: 'A', 0, 1));
 </div>
 
 <script>
+window.toggleAdminProfileEdit = function (editing) {
+  const viewBox = document.getElementById('adminProfileView');
+  const editForm = document.getElementById('adminProfileEdit');
+  if (!viewBox || !editForm) return;
+  viewBox.classList.toggle('hidden', editing);
+  editForm.classList.toggle('hidden', !editing);
+  if (editing) {
+    document.getElementById('admin_name')?.focus();
+  }
+};
+
 window.toggleAdminPw = function (inputId, btn) {
   const input = document.getElementById(inputId);
   if (!input) return;
   const show = input.type === 'password';
   input.type = show ? 'text' : 'password';
-  if (btn) btn.textContent = show ? 'Hide' : 'Show';
+  if (btn) {
+    btn.innerHTML = show
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  }
 };
 </script>
 @endsection

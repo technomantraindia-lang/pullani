@@ -1214,6 +1214,7 @@ class CrmWorkflowTest extends TestCase
         $this->actingAs($this->user)->get('/admin-profile')
             ->assertOk()
             ->assertSee('Profile Details')
+            ->assertSee('Edit Profile')
             ->assertSee('Change Password')
             ->assertSee($this->user->email);
 
