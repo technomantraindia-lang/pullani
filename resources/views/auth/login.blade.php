@@ -83,18 +83,12 @@ Operations, <span class="accent-word">Simplified.</span>
 <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
 <span>Remember me</span>
 </label>
-<button type="button" id="resetBtn" class="login-reset-link" onclick="window.submitResetForm()">Forgot password?</button>
 </div>
 
 <button type="submit" class="btn login-submit">
 <span>Sign In</span>
 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
 </button>
-</form>
-
-<form id="resetForm" method="POST" action="{{ route('password.email') }}" style="display:none">
-@csrf
-<input type="hidden" name="email" id="resetEmail">
 </form>
 
 <div id="loginMsg">
@@ -168,17 +162,6 @@ window.toggleLoginPw = () => {
   const input = document.getElementById('password');
   if (!input) return;
   input.type = input.type === 'password' ? 'text' : 'password';
-};
-
-window.submitResetForm = () => {
-  const email = document.getElementById('email').value.trim();
-  if (!email) {
-    document.getElementById('loginMsg').innerHTML = '<div class="msg err">Enter your email address first</div>';
-    document.getElementById('email').focus();
-    return;
-  }
-  document.getElementById('resetEmail').value = email;
-  document.getElementById('resetForm').submit();
 };
 </script>
 @endpush

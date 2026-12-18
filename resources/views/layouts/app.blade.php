@@ -138,6 +138,10 @@ $ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'o
 <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
 <span>Full Excel Backup</span>
 </a>
+<a href="{{ route('admin-profile.show') }}" class="{{ request()->routeIs('admin-profile.*') ? 'active' : '' }}">
+<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+<span>Admin Profile</span>
+</a>
 @else
 <div class="nav-section">Ledgers</div>
 <a href="{{ route('customer-ledger.index') }}" class="{{ request()->routeIs('customer-ledger.*') ? 'active' : '' }}">
@@ -185,6 +189,12 @@ $ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'o
 </div>
 <small>{{ $user->email }}</small>
 </div>
+@if($isAdmin)
+<a href="{{ route('admin-profile.show') }}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+<span>Admin Profile &amp; Password</span>
+</a>
+@endif
 <form method="POST" action="{{ route('logout') }}" style="margin:0">
 @csrf
 <button type="submit" id="logoutBtn" class="logout-item">

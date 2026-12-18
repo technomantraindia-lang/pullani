@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -40,19 +39,6 @@ class AuthController extends Controller
         return back()
             ->withInput($request->only('email'))
             ->with('login_error', 'Invalid login credentials.');
-    }
-
-    public function sendResetLink(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'email' => ['required', 'email'],
-        ]);
-
-        Password::sendResetLink($request->only('email'));
-
-        return back()
-            ->withInput($request->only('email'))
-            ->with('login_status', 'If the account exists, a reset link has been sent.');
     }
 
     public function logout(Request $request): RedirectResponse

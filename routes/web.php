@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountBackupController;
+use App\Http\Controllers\AdminProfileController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CommunicationController;
@@ -23,7 +24,6 @@ Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redi
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
-Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('signed:relative')->group(function () {
@@ -110,5 +110,9 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/backup', [AccountBackupController::class, 'index'])->name('backup.index');
         Route::get('/backup/excel', [AccountBackupController::class, 'downloadExcel'])->name('backup.excel');
+
+        Route::get('/admin-profile', [AdminProfileController::class, 'show'])->name('admin-profile.show');
+        Route::put('/admin-profile', [AdminProfileController::class, 'updateProfile'])->name('admin-profile.update');
+        Route::put('/admin-profile/password', [AdminProfileController::class, 'updatePassword'])->name('admin-profile.password');
     });
 });

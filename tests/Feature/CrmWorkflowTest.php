@@ -13,6 +13,7 @@ use App\Models\Vendor;
 use App\Models\VendorTransaction;
 use App\Support\CrmFormat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -30,7 +31,7 @@ class CrmWorkflowTest extends TestCase
 
     public function test_login_and_all_crm_pages_render(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Sign in to CRM')->assertSee('favicon.ico?v=');
+        $this->get('/login')->assertOk()->assertSee('Sign in to CRM')->assertSee('favicon.ico?v=')->assertDontSee('Forgot password?');
 
         $this->post('/login', [
             'email' => $this->user->email,
@@ -1192,5 +1193,60 @@ class CrmWorkflowTest extends TestCase
             'payment_method' => 'Cash',
             'transaction_reference' => '',
         ])->assertRedirect('/payments');
+    }
+
+    public function test_admin_can_view_profile_and_change_password(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee']);
+        $this->actingAs($employee)->get('/admin-profile')->assertForbidden();
+        $this->actingAs($employee)->put('/admin-profile', ['name' => 'Test', 'email' => $employee->email])->assertForbidden();
+        $this->actingAs($employee)->put('/admin-profile/password', [
+            'current_password' => 'password',
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertForbidden();
+
+        $this->actingAs($this->user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Admin Profile')
+            ->assertSee('Admin Profile &amp; Password', false);
+
+        $this->actingAs($this->user)->get('/admin-profile')
+            ->assertOk()
+            ->assertSee('Profile Details')
+            ->assertSee('Change Password')
+            ->assertSee($this->user->email);
+
+        // Admin updates profile details
+        $this->actingAs($this->user)->put('/admin-profile', [
+            'name' => 'Pullani Chief Admin',
+            'email' => $this->user->email,
+            'phone' => '9960000083',
+            'designation' => 'Managing Director',
+        ])->assertRedirect('/admin-profile')
+            ->assertSessionHas('success');
+
+        $this->user->refresh();
+        $this->assertSame('Pullani Chief Admin', $this->user->name);
+        $this->assertSame('9960000083', $this->user->phone);
+        $this->assertSame('Managing Director', $this->user->designation);
+
+        // Wrong current password is rejected
+        $this->actingAs($this->user)->put('/admin-profile/password', [
+            'current_password' => 'wrong-pass',
+            'password' => 'Pullani@2027',
+            'password_confirmation' => 'Pullani@2027',
+        ])->assertSessionHasErrors('current_password');
+
+        // Correct current password updates password cleanly
+        $this->actingAs($this->user)->put('/admin-profile/password', [
+            'current_password' => 'password',
+            'password' => 'Pullani@2027',
+            'password_confirmation' => 'Pullani@2027',
+        ])->assertRedirect('/admin-profile')
+            ->assertSessionHas('success');
+
+        $this->user->refresh();
+        $this->assertTrue(Hash::check('Pullani@2027', (string) $this->user->password));
     }
 }
