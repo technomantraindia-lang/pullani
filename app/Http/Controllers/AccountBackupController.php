@@ -17,33 +17,335 @@ use App\Models\VendorTransaction;
 use App\Services\AccountingService;
 use App\Support\CrmFormat;
 use App\Support\SimpleXlsxExporter;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class AccountBackupController extends Controller
 {
     public function __construct(private readonly AccountingService $accounting) {}
 
+    public function index(Request $request): View
+    {
+        $range = $this->resolveDateRange($request);
+        $today = Carbon::now('Asia/Kolkata')->startOfMonth();
+        $monthOptions = [];
+        for ($i = 0; $i < 36; $i++) {
+            $dt = $today->copy()->subMonthsNoOverflow($i);
+            $monthOptions[$dt->format('Y-m')] = $dt->format('F Y');
+        }
+
+        $currentYear = (int) $today->format('Y');
+        $calendarYears = [];
+        $financialYears = [];
+        for ($y = $currentYear; $y >= 2018; $y--) {
+            $calendarYears[(string) $y] = "{$y} (Jan - Dec {$y})";
+            $nextShort = substr((string) ($y + 1), -2);
+            $financialYears["fy_{$y}"] = "FY {$y}-{$nextShort} (Apr {$y} - Mar ".($y + 1).")";
+        }
+
+        return view('backup.index', [
+            'range' => $range,
+            'monthOptions' => $monthOptions,
+            'calendarYears' => $calendarYears,
+            'financialYears' => $financialYears,
+            'defaultMonth' => $today->format('Y-m'),
+            'defaultYear' => (string) $currentYear,
+        ]);
+    }
+
     public function downloadExcel(Request $request): Response
     {
-        $leads = Lead::orderByDesc('created_at')->get();
-        $customers = Customer::with(['bookings', 'payments'])->orderBy('full_name')->get();
-        $bookings = Booking::with(['customer', 'package', 'payments'])->orderByDesc('booking_date')->orderByDesc('created_at')->get();
-        $payments = Payment::with(['customer', 'booking'])->orderByDesc('payment_date')->orderByDesc('created_at')->get();
-        $invoices = Invoice::with(['customer', 'booking.payments'])->orderByDesc('invoice_date')->orderByDesc('created_at')->get();
-        $packages = Package::orderBy('package_name')->get();
-        $vendors = Vendor::with('transactions')->orderBy('vendor_name')->get();
-        $vendorTx = VendorTransaction::with(['vendor', 'booking.customer'])->orderByDesc('transaction_date')->orderByDesc('created_at')->get();
+        $range = $this->resolveDateRange($request);
+        $dataset = $this->collectFilteredData($range['from'], $range['to']);
+
+        $exportedAt = now()->timezone('Asia/Kolkata')->format('d M Y, h:i A');
+        $exportedBy = $request->user()?->name.' ('.$request->user()?->email.')';
+
+        $dataSheets = $dataset['dataSheets'];
+        $totals = $dataset['totals'];
+        $profitLoss = $dataset['profitLoss'];
+
+        $summaryRows = [
+            ['Company', 'PULLANI HOLIDAYS (CRM 7)', 'ISO 9001:2015 Certified Company · Estd. 2018'],
+            ['Backup Range / Period', $range['label'], ($range['from'] && $range['to']) ? "{$range['from']} to {$range['to']}" : 'Complete Database History'],
+            ['Backup Generated At', $exportedAt, 'IST (Asia/Kolkata)'],
+            ['Exported By', $exportedBy, 'Complete '.(count($dataSheets) + 1).'-Sheet Account Backup'],
+            ['Total Booking Value (INR)', $totals['booking_value'], 'Final booking amount for selected range'],
+            ['Payments Received (INR)', $totals['customer_paid'], 'Total customer receipts for selected range'],
+            ['Customer Outstanding (INR)', $totals['customer_balance'], 'Receivable balance for selected bookings'],
+            ['Vendor Purchases (INR)', $totals['vendor_purchases'], 'Supplier purchases billed in selected range'],
+            ['Vendor Payments (INR)', $totals['vendor_payments'], 'Paid to suppliers in selected range'],
+            ['Vendor Payable Balance (INR)', $totals['vendor_payable'], 'Remaining supplier payable'],
+            ['Business Expenses (INR)', $totals['expenses'], 'Overhead & booking expenses in selected range'],
+            ['Booking Profit (INR)', (float) ($profitLoss['summary']['booking_profit'] ?? 0), 'Booking Amount - Vendor Purchase - Booking Expense'],
+            ['Overall Net Profit (INR)', (float) ($profitLoss['summary']['overall_net_profit'] ?? 0), 'Booking Profit minus unallocated vendor/general expenses'],
+            ['Net Cash Movement (INR)', $totals['net_cash_movement'], 'Customer receipts - Vendor payouts - Business expenses'],
+            ['--- INCLUDED EXCEL TABS ---', count($dataSheets) + 1, 'Check the tabs at the bottom of Excel to view each module'],
+        ];
+
+        foreach ($dataSheets as $idx => $ds) {
+            $summaryRows[] = [
+                'Tab '.($idx + 2).': '.$ds['title'],
+                count($ds['rows']),
+                'Records exported in sheet "'.$ds['title'].'"',
+            ];
+        }
+
+        $sheets = array_merge([[
+            'title' => 'Account Summary',
+            'headers' => ['Section / Metric', 'Value / Rows', 'Details'],
+            'rows' => $summaryRows,
+        ]], $dataSheets);
+
+        $xlsx = SimpleXlsxExporter::build($sheets);
+        $stamp = now()->timezone('Asia/Kolkata')->format('Y-m-d_Hi');
+        $rangeTag = ($range['from'] && $range['to'])
+            ? "{$range['from']}_to_{$range['to']}"
+            : 'All_Time';
+        $filename = "Pullani_Holidays_Backup_{$rangeTag}_{$stamp}.xlsx";
+
+        return response($xlsx, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+    /**
+     * Resolve preset or custom date bounds in IST (Y-m-d).
+     *
+     * @return array{preset: string, label: string, from: ?string, to: ?string}
+     */
+    private function resolveDateRange(Request $request): array
+    {
+        $today = Carbon::now('Asia/Kolkata')->startOfDay();
+        $preset = (string) $request->query('preset', '');
+        $monthInput = trim((string) $request->query('month', ''));
+        $yearInput = trim((string) $request->query('year', ''));
+        $fromInput = trim((string) $request->query('from_date', ''));
+        $toInput = trim((string) $request->query('to_date', ''));
+
+        if ($preset === '' && $monthInput !== '') {
+            $preset = 'month_pick';
+        } elseif ($preset === '' && $yearInput !== '') {
+            $preset = 'year_pick';
+        } elseif ($preset === '' && ($fromInput !== '' || $toInput !== '')) {
+            $preset = 'custom';
+        }
+        if ($preset === '') {
+            $preset = 'all';
+        }
+
+        $from = null;
+        $to = null;
+        $selectedMonth = $today->format('Y-m');
+        $selectedYear = $today->format('Y');
+        $label = 'Full Access (Complete Backup)';
+
+        switch ($preset) {
+            case 'month_pick':
+                if (preg_match('/^\d{4}-\d{2}$/', $monthInput)) {
+                    try {
+                        $start = Carbon::createFromFormat('Y-m', $monthInput, 'Asia/Kolkata')->startOfMonth();
+                        $end = $start->copy()->endOfMonth();
+                        $from = $start->toDateString();
+                        $to = $end->toDateString();
+                        $selectedMonth = $start->format('Y-m');
+                        $label = $start->format('F Y');
+                    } catch (\Throwable) {
+                        $preset = 'all';
+                    }
+                } else {
+                    $preset = 'all';
+                }
+                break;
+            case 'year_pick':
+                if (preg_match('/^(\d{4})$/', $yearInput, $matches)) {
+                    $yearNum = (int) $matches[1];
+                    $from = "{$yearNum}-01-01";
+                    $to = "{$yearNum}-12-31";
+                    $selectedYear = (string) $yearNum;
+                    $label = "Year {$yearNum} (Jan - Dec {$yearNum})";
+                } elseif (preg_match('/^fy_(\d{4})$/', $yearInput, $matches)) {
+                    $yearNum = (int) $matches[1];
+                    $nextShort = substr((string) ($yearNum + 1), -2);
+                    $from = "{$yearNum}-04-01";
+                    $to = ($yearNum + 1).'-03-31';
+                    $selectedYear = "fy_{$yearNum}";
+                    $label = "FY {$yearNum}-{$nextShort} (Apr {$yearNum} - Mar ".($yearNum + 1).')';
+                } else {
+                    $preset = 'all';
+                }
+                break;
+            case 'today':
+                $from = $today->toDateString();
+                $to = $today->toDateString();
+                $label = 'Today ('.$today->format('d M Y').')';
+                break;
+            case '7d':
+                $start = $today->copy()->subDays(6);
+                $from = $start->toDateString();
+                $to = $today->toDateString();
+                $label = 'Last 7 Days ('.$start->format('d M').' - '.$today->format('d M Y').')';
+                break;
+            case '30d':
+                $start = $today->copy()->subDays(29);
+                $from = $start->toDateString();
+                $to = $today->toDateString();
+                $label = 'Last 30 Days ('.$start->format('d M').' - '.$today->format('d M Y').')';
+                break;
+            case 'month':
+                $start = $today->copy()->startOfMonth();
+                $from = $start->toDateString();
+                $to = $today->toDateString();
+                $label = 'This Month ('.$start->format('M Y').')';
+                break;
+            case 'last_month':
+                $start = $today->copy()->subMonthNoOverflow()->startOfMonth();
+                $end = $today->copy()->subMonthNoOverflow()->endOfMonth();
+                $from = $start->toDateString();
+                $to = $end->toDateString();
+                $label = 'Last Month ('.$start->format('M Y').')';
+                break;
+            case 'fy':
+                $fyYear = $today->month >= 4 ? $today->year : ($today->year - 1);
+                $start = Carbon::create($fyYear, 4, 1, 0, 0, 0, 'Asia/Kolkata');
+                $end = Carbon::create($fyYear + 1, 3, 31, 0, 0, 0, 'Asia/Kolkata');
+                $from = $start->toDateString();
+                $to = min($today, $end)->toDateString();
+                $label = "FY {$fyYear}-".substr((string) ($fyYear + 1), -2)." ({$from} to {$to})";
+                break;
+            case 'custom':
+                $from = $this->parseDateOrNull($fromInput);
+                $to = $this->parseDateOrNull($toInput);
+                if ($from && $to && $from > $to) {
+                    [$from, $to] = [$to, $from];
+                }
+                if ($from && ! $to) {
+                    $to = $today->toDateString();
+                } elseif (! $from && $to) {
+                    $from = $to;
+                }
+                if ($from && $to) {
+                    $label = "Custom Range ({$from} to {$to})";
+                } else {
+                    $preset = 'all';
+                }
+                break;
+            default:
+                $preset = 'all';
+                break;
+        }
+
+        return [
+            'preset' => $preset,
+            'label' => $label,
+            'from' => $from,
+            'to' => $to,
+            'month' => $selectedMonth,
+            'year' => $selectedYear,
+        ];
+    }
+
+    private function parseDateOrNull(string $value): ?string
+    {
+        if ($value === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse($value, 'Asia/Kolkata')->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function inDateRange(?string $dateValue, ?string $from, ?string $to): bool
+    {
+        if (! $from || ! $to) {
+            return true;
+        }
+        $normalized = $this->parseDateOrNull((string) $dateValue);
+        if (! $normalized) {
+            return false;
+        }
+
+        return $normalized >= $from && $normalized <= $to;
+    }
+
+    /**
+     * Collect all filtered CRM datasets, ledgers, P&L and build sheet definitions.
+     *
+     * @return array<string, mixed>
+     */
+    private function collectFilteredData(?string $from, ?string $to): array
+    {
+        $leads = Lead::orderByDesc('created_at')->get()
+            ->filter(fn (Lead $l) => $this->inDateRange($l->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
+        $allCustomers = Customer::with(['bookings', 'payments'])->orderBy('full_name')->get();
+        $customers = $allCustomers
+            ->filter(fn (Customer $c) => $this->inDateRange($c->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
+        $bookings = Booking::with(['customer', 'package', 'payments', 'vendorTransactions', 'expenses'])
+            ->orderByDesc('booking_date')
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn (Booking $b) => $this->inDateRange($b->booking_date ?: $b->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
+        $payments = Payment::with(['customer', 'booking'])
+            ->orderByDesc('payment_date')
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn (Payment $p) => $this->inDateRange($p->payment_date ?: $p->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
+        $invoices = Invoice::with(['customer', 'booking.payments'])
+            ->orderByDesc('invoice_date')
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn (Invoice $inv) => $this->inDateRange($inv->invoice_date ?: $inv->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
+        $packages = Package::orderBy('package_name')->get()
+            ->filter(fn (Package $pkg) => $this->inDateRange($pkg->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
+        $vendors = Vendor::with('transactions')->orderBy('vendor_name')->get()
+            ->filter(fn (Vendor $v) => $this->inDateRange($v->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
+        $vendorTx = VendorTransaction::with(['vendor', 'booking.customer'])
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn (VendorTransaction $vt) => $this->inDateRange($vt->transaction_date ?: $vt->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
         $vendorPaymentsOnly = $vendorTx->where('transaction_type', 'Payment to Vendor')->values();
-        $expenses = Expense::with('booking.customer')->orderByDesc('expense_date')->orderByDesc('created_at')->get();
+
+        $expenses = Expense::with('booking.customer')
+            ->orderByDesc('expense_date')
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn (Expense $e) => $this->inDateRange($e->expense_date ?: $e->created_at?->timezone('Asia/Kolkata')->toDateString(), $from, $to))
+            ->values();
+
         $employees = User::orderBy('name')->get();
         $gstRules = GstRule::orderByDesc('is_default')->orderBy('rate')->get();
         $taxSetting = CrmTaxSetting::first();
 
         $customerLedgerRows = [];
-        foreach ($customers as $c) {
+        foreach ($allCustomers as $c) {
             $ledger = $this->accounting->customerLedger((string) $c->id);
             foreach ($ledger['entries'] as $entry) {
+                if (! $this->inDateRange((string) $entry['date'], $from, $to)) {
+                    continue;
+                }
                 $customerLedgerRows[] = [
                     $c->full_name,
                     $c->phone ?: '',
@@ -61,18 +363,87 @@ class AccountBackupController extends Controller
             }
         }
 
-        $vendorLedgerRows = $this->accounting->vendorLedger(null);
-        $allAccountsRows = $this->accounting->allAccountsLedger();
+        $vendorLedgerRows = array_values(array_filter(
+            $this->accounting->vendorLedger(null),
+            fn (array $r) => $this->inDateRange((string) $r['transaction_date'], $from, $to)
+        ));
+
+        $allAccountsRows = array_values(array_filter(
+            $this->accounting->allAccountsLedger(),
+            fn (array $r) => $this->inDateRange((string) $r['transaction_date'], $from, $to)
+        ));
+
         $customerOutstanding = $this->accounting->customerOutstanding();
         $vendorOutstanding = $this->accounting->vendorOutstanding();
-        $incomeExpenseSummary = $this->accounting->incomeExpenseSummary()[0] ?? [
-            'customer_receipts' => 0.0,
-            'vendor_payments' => 0.0,
-            'business_expenses' => 0.0,
-            'net_cash_movement' => 0.0,
-        ];
+
         $incomeExpenseDetails = $this->accounting->incomeExpenseDetails();
-        $profitLoss = $this->accounting->profitAndLossReport();
+        $filteredMovements = array_values(array_filter(
+            $incomeExpenseDetails['movements'] ?? [],
+            fn (array $m) => $this->inDateRange((string) $m['date'], $from, $to)
+        ));
+
+        $expenseByCategory = $expenses
+            ->groupBy(fn (Expense $e): string => $e->category ?: 'General')
+            ->map(fn ($group, string $category): array => [
+                'category' => $category,
+                'count' => $group->count(),
+                'total' => (float) $group->sum('amount'),
+            ])
+            ->sortByDesc('total')
+            ->values()
+            ->all();
+
+        $profitLossFull = $this->accounting->profitAndLossReport();
+        $bookingIdSet = $bookings->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $filteredBookingPnl = array_values(array_filter(
+            $profitLossFull['bookingRows'] ?? [],
+            fn (array $r) => ! ($from && $to) || in_array((string) $r['booking_id'], $bookingIdSet, true)
+        ));
+
+        $custPnlMap = [];
+        foreach ($filteredBookingPnl as $br) {
+            $cid = (string) $br['customer_id'];
+            if (! isset($custPnlMap[$cid])) {
+                $custPnlMap[$cid] = [
+                    'customer_name' => $br['customer_name'],
+                    'phone' => $br['customer_phone'],
+                    'bookings_count' => 0,
+                    'booking_amount' => 0.0,
+                    'vendor_purchase' => 0.0,
+                    'booking_expense' => 0.0,
+                    'profit' => 0.0,
+                    'margin_pct' => 0.0,
+                ];
+            }
+            $custPnlMap[$cid]['bookings_count']++;
+            $custPnlMap[$cid]['booking_amount'] += (float) $br['booking_amount'];
+            $custPnlMap[$cid]['vendor_purchase'] += (float) $br['vendor_purchase'];
+            $custPnlMap[$cid]['booking_expense'] += (float) $br['booking_expense'];
+            $custPnlMap[$cid]['profit'] += (float) $br['profit'];
+        }
+        $filteredCustomerPnl = array_values(array_map(function (array $r): array {
+            $r['margin_pct'] = $r['booking_amount'] > 0 ? round(($r['profit'] / $r['booking_amount']) * 100, 1) : 0.0;
+
+            return $r;
+        }, $custPnlMap));
+        usort($filteredCustomerPnl, fn (array $a, array $b): int => $b['profit'] <=> $a['profit']);
+
+        $pnlTotalBooking = array_reduce($filteredBookingPnl, fn (float $n, array $r) => $n + (float) $r['booking_amount'], 0.0);
+        $pnlTotalVendPurchase = array_reduce($filteredBookingPnl, fn (float $n, array $r) => $n + (float) $r['vendor_purchase'], 0.0);
+        $pnlTotalBookExp = array_reduce($filteredBookingPnl, fn (float $n, array $r) => $n + (float) $r['booking_expense'], 0.0);
+        $pnlBookingProfit = $pnlTotalBooking - $pnlTotalVendPurchase - $pnlTotalBookExp;
+        $unallocVendPurchases = (float) $vendorTx->whereNull('booking_id')->where('transaction_type', '!=', 'Payment to Vendor')->sum('amount');
+        $unallocExpenses = (float) $expenses->whereNull('booking_id')->sum('amount');
+        $overallNetProfit = $pnlBookingProfit - $unallocVendPurchases - $unallocExpenses;
+
+        $profitLoss = [
+            'bookingRows' => $filteredBookingPnl,
+            'customerRows' => $filteredCustomerPnl,
+            'summary' => [
+                'booking_profit' => $pnlBookingProfit,
+                'overall_net_profit' => $overallNetProfit,
+            ],
+        ];
 
         $invoiceItemRows = [];
         foreach ($invoices as $inv) {
@@ -109,8 +480,18 @@ class AccountBackupController extends Controller
         $totalVendorPayable = max(0.0, $totalVendorPurchases - $totalVendorPayments);
         $totalExpenses = (float) $expenses->sum('amount');
 
-        $exportedAt = now()->timezone('Asia/Kolkata')->format('d M Y, h:i A');
-        $exportedBy = $request->user()?->name.' ('.$request->user()?->email.')';
+        $totals = [
+            'booking_value' => $totalBookingValue,
+            'customer_paid' => $totalCustomerPaid,
+            'customer_balance' => $totalCustomerBalance,
+            'vendor_purchases' => $totalVendorPurchases,
+            'vendor_payments' => $totalVendorPayments,
+            'vendor_payable' => $totalVendorPayable,
+            'expenses' => $totalExpenses,
+            'booking_profit' => $pnlBookingProfit,
+            'overall_net_profit' => $overallNetProfit,
+            'net_cash_movement' => $totalCustomerPaid - $totalVendorPayments - $totalExpenses,
+        ];
 
         $dataSheets = [
             [
@@ -402,7 +783,7 @@ class AccountBackupController extends Controller
                     $m['reference'],
                     $m['sign'] === '+' ? 'Inflow (+)' : 'Outflow (-)',
                     (float) $m['amount'],
-                ], $incomeExpenseDetails['movements'] ?? []),
+                ], $filteredMovements),
             ],
             [
                 'title' => 'Expense Categories',
@@ -411,7 +792,7 @@ class AccountBackupController extends Controller
                     $c['category'],
                     (int) $c['count'],
                     (float) $c['total'],
-                ], $incomeExpenseDetails['expenseByCategory'] ?? []),
+                ], $expenseByCategory),
             ],
             [
                 'title' => 'Profit & Loss (Booking)',
@@ -478,45 +859,24 @@ class AccountBackupController extends Controller
             ],
         ];
 
-        $summaryRows = [
-            ['Company', 'PULLANI HOLIDAYS (CRM 7)', 'ISO 9001:2015 Certified Company · Estd. 2018'],
-            ['Backup Generated At', $exportedAt, 'IST (Asia/Kolkata)'],
-            ['Exported By', $exportedBy, 'Complete '.(count($dataSheets) + 1).'-Sheet Account Backup'],
-            ['Total Booking Value (INR)', $totalBookingValue, 'Final booking amount across all bookings'],
-            ['Payments Received (INR)', $totalCustomerPaid, 'Total customer receipts'],
-            ['Customer Outstanding (INR)', $totalCustomerBalance, 'Total receivable balance'],
-            ['Vendor Purchases (INR)', $totalVendorPurchases, 'Total supplier payable billed'],
-            ['Vendor Payments (INR)', $totalVendorPayments, 'Total paid to suppliers'],
-            ['Vendor Payable Balance (INR)', $totalVendorPayable, 'Remaining supplier payable'],
-            ['Business Expenses (INR)', $totalExpenses, 'Total overhead & booking expenses'],
-            ['Booking Profit (INR)', (float) ($profitLoss['summary']['booking_profit'] ?? 0), 'Booking Amount - Vendor Purchase - Booking Expense'],
-            ['Overall Net Profit (INR)', (float) ($profitLoss['summary']['overall_net_profit'] ?? 0), 'Booking Profit minus unallocated vendor/general expenses'],
-            ['Net Cash Movement (INR)', (float) $incomeExpenseSummary['net_cash_movement'], 'Customer receipts - Vendor payouts - Business expenses'],
-            ['--- INCLUDED EXCEL TABS ---', count($dataSheets) + 1, 'Check the tabs at the bottom of Excel to view each module'],
+        $counts = [
+            'leads' => $leads->count(),
+            'customers' => $customers->count(),
+            'bookings' => $bookings->count(),
+            'payments' => $payments->count(),
+            'invoices' => $invoices->count(),
+            'packages' => $packages->count(),
+            'vendors' => $vendors->count(),
+            'vendor_tx' => $vendorTx->count(),
+            'expenses' => $expenses->count(),
+            'users' => $employees->count(),
         ];
 
-        foreach ($dataSheets as $idx => $ds) {
-            $summaryRows[] = [
-                'Tab '.($idx + 2).': '.$ds['title'],
-                count($ds['rows']),
-                'Records exported in sheet "'.$ds['title'].'"',
-            ];
-        }
+        $sheetPreview = array_map(fn (array $s) => [
+            'title' => $s['title'],
+            'rows' => count($s['rows']),
+        ], $dataSheets);
 
-        $sheets = array_merge([[
-            'title' => 'Account Summary',
-            'headers' => ['Section / Metric', 'Value / Rows', 'Details'],
-            'rows' => $summaryRows,
-        ]], $dataSheets);
-
-        $xlsx = SimpleXlsxExporter::build($sheets);
-        $stamp = now()->timezone('Asia/Kolkata')->format('Y-m-d_Hi');
-        $filename = "Pullani_Holidays_Full_Account_Backup_{$stamp}.xlsx";
-
-        return response($xlsx, 200, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-            'Cache-Control' => 'no-store, no-cache, must-revalidate',
-        ]);
+        return compact('dataSheets', 'totals', 'profitLoss', 'counts', 'sheetPreview');
     }
 }

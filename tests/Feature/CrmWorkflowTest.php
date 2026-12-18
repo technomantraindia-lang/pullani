@@ -840,18 +840,104 @@ class CrmWorkflowTest extends TestCase
             'booking_status' => 'Confirmed',
         ]);
 
-        // Employee cannot download full account backup
+        Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-OLD-1',
+            'booking_date' => '2026-11-01',
+            'tour_type' => 'Domestic',
+            'package_description' => 'Goa Weekend Trip',
+            'flight_pnr' => 'GOA11',
+            'total_amount' => 25000,
+            'final_amount' => 25000,
+            'balance_amount' => 25000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        // Employee cannot open backup page or download full account backup
         $employee = User::factory()->create(['role' => 'employee']);
+        $this->actingAs($employee)->get('/backup')->assertForbidden();
         $this->actingAs($employee)->get('/backup/excel')->assertForbidden();
 
-        // Admin sees the backup button on Dashboard & Sidebar and downloads a valid multi-sheet .xlsx
+        // Admin sees the backup button on Dashboard & Sidebar and can open dedicated /backup page
         $this->actingAs($this->user)->get('/dashboard')
             ->assertOk()
             ->assertSee('Full Excel Backup');
 
+        $this->actingAs($this->user)->get('/backup')
+            ->assertOk()
+            ->assertSee('Full Account Excel Backup')
+            ->assertSee('Select Month')
+            ->assertSee('Select Year')
+            ->assertSee('Date Range')
+            ->assertSee('Full Access')
+            ->assertSee('Download Excel Backup (.xlsx)')
+            ->assertDontSee('Included Excel Sheets')
+            ->assertDontSee('Last 7 Days');
+
         $this->actingAs($this->user)->get('/settings')
             ->assertOk()
             ->assertDontSee('Download Full Excel Backup (.xlsx)');
+
+        // Year-wise Excel export includes 2026 bookings when year=2026 and excludes them when year=2025
+        $year2026Res = $this->actingAs($this->user)->get('/backup/excel?preset=year_pick&year=2026');
+        $year2026Res->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $year2026Tmp = tempnam(sys_get_temp_dir(), 'test_xlsx_y26_');
+        file_put_contents($year2026Tmp, $year2026Res->getContent());
+        $year2026Zip = new \ZipArchive;
+        $this->assertTrue($year2026Zip->open($year2026Tmp) === true);
+        $year2026BookingsXml = $year2026Zip->getFromName('xl/worksheets/sheet4.xml');
+        $year2026Zip->close();
+        @unlink($year2026Tmp);
+        $this->assertIsString($year2026BookingsXml);
+        $this->assertStringContainsString('PH-1048', $year2026BookingsXml);
+        $this->assertStringContainsString('PH-OLD-1', $year2026BookingsXml);
+
+        $year2025Res = $this->actingAs($this->user)->get('/backup/excel?preset=year_pick&year=2025');
+        $year2025Res->assertOk();
+        $year2025Tmp = tempnam(sys_get_temp_dir(), 'test_xlsx_y25_');
+        file_put_contents($year2025Tmp, $year2025Res->getContent());
+        $year2025Zip = new \ZipArchive;
+        $this->assertTrue($year2025Zip->open($year2025Tmp) === true);
+        $year2025BookingsXml = $year2025Zip->getFromName('xl/worksheets/sheet4.xml');
+        $year2025Zip->close();
+        @unlink($year2025Tmp);
+        $this->assertIsString($year2025BookingsXml);
+        $this->assertStringNotContainsString('PH-1048', $year2025BookingsXml);
+
+        // Month-wise Excel export includes December 2026 (PH-1048) and excludes November 2026 (PH-OLD-1)
+        $monthRes = $this->actingAs($this->user)->get('/backup/excel?preset=month_pick&month=2026-12');
+        $monthRes->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $monthTmp = tempnam(sys_get_temp_dir(), 'test_xlsx_month_');
+        file_put_contents($monthTmp, $monthRes->getContent());
+        $monthZip = new \ZipArchive;
+        $this->assertTrue($monthZip->open($monthTmp) === true);
+        $monthBookingsXml = $monthZip->getFromName('xl/worksheets/sheet4.xml');
+        $monthZip->close();
+        @unlink($monthTmp);
+
+        $this->assertIsString($monthBookingsXml);
+        $this->assertStringContainsString('PH-1048', $monthBookingsXml);
+        $this->assertStringNotContainsString('PH-OLD-1', $monthBookingsXml);
+
+        // Custom date range Excel export includes PH-1048 (2026-12-16) and excludes PH-OLD-1 (2026-11-01)
+        $filteredRes = $this->actingAs($this->user)->get('/backup/excel?preset=custom&from_date=2026-12-01&to_date=2026-12-20');
+        $filteredRes->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $filteredTmp = tempnam(sys_get_temp_dir(), 'test_xlsx_filtered_');
+        file_put_contents($filteredTmp, $filteredRes->getContent());
+        $filteredZip = new \ZipArchive;
+        $this->assertTrue($filteredZip->open($filteredTmp) === true);
+        $filteredBookingsXml = $filteredZip->getFromName('xl/worksheets/sheet4.xml');
+        $filteredZip->close();
+        @unlink($filteredTmp);
+
+        $this->assertIsString($filteredBookingsXml);
+        $this->assertStringContainsString('PH-1048', $filteredBookingsXml);
+        $this->assertStringNotContainsString('PH-OLD-1', $filteredBookingsXml);
 
         $res = $this->actingAs($this->user)->get('/backup/excel');
         $res->assertOk()
@@ -879,6 +965,7 @@ class CrmWorkflowTest extends TestCase
         $this->assertStringContainsString('Vikram Joshi', $customersSheetXml);
         $this->assertIsString($bookingsSheetXml);
         $this->assertStringContainsString('PH-1048', $bookingsSheetXml);
+        $this->assertStringContainsString('PH-OLD-1', $bookingsSheetXml);
         $this->assertStringContainsString('BALI99', $bookingsSheetXml);
         $this->assertIsString($customerLedgerSheetXml);
         $this->assertStringContainsString('Vikram Joshi', $customerLedgerSheetXml);

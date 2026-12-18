@@ -60,7 +60,7 @@ $offset = 0;
 <div class="travel-hero-actions">
 <button type="button" class="btn pill-btn" onclick="window.openForm('bookings', null, '{{ route('dashboard') }}')">+ New Booking</button>
 <button type="button" class="btn ghost pill-btn" onclick="window.openForm('leads', null, '{{ route('dashboard') }}')">+ Add Lead</button>
-<a href="{{ route('backup.excel') }}" class="btn ghost pill-btn">Full Excel Backup</a>
+<a href="{{ route('backup.index') }}" class="btn ghost pill-btn">Full Excel Backup</a>
 </div>
 </div>
 </section>

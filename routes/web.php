@@ -107,6 +107,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
         Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
 
+        Route::get('/backup', [AccountBackupController::class, 'index'])->name('backup.index');
         Route::get('/backup/excel', [AccountBackupController::class, 'downloadExcel'])->name('backup.excel');
     });
 });
