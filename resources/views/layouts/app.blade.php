@@ -238,6 +238,24 @@ $ledgerNavActive = request()->routeIs('customer-ledger.*', 'vendor-ledger.*', 'o
 </section>
 </div>
 
+<div id="refAlertPopup" class="modal hidden" style="z-index:9999;background:rgba(15,23,42,.58)" onclick="if(event.target===this)window.closeDuplicateRefPopup()">
+  <section class="modalbox" role="alertdialog" aria-modal="true" aria-labelledby="refAlertTitle" style="max-width:440px;padding:0;overflow:hidden;border-top:4px solid #dc2626">
+    <div style="padding:22px 24px 16px;display:flex;align-items:flex-start;gap:14px">
+      <div style="width:44px;height:44px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#dc2626;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div style="flex:1;min-width:0">
+        <h3 id="refAlertTitle" style="margin:0;font-size:16.5px;font-weight:800;color:#0f253d">Duplicate Transaction Reference</h3>
+        <p id="refAlertMessage" style="margin:6px 0 0;font-size:13.5px;line-height:1.45;color:#334155">This Transaction Reference number is already used. Please change it.</p>
+        <div id="refAlertDetail" class="hidden" style="margin-top:10px;padding:8px 11px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px;font-weight:700"></div>
+      </div>
+    </div>
+    <div style="padding:12px 24px 18px;display:flex;justify-content:flex-end;background:#f8fafc;border-top:1px solid #e2e8f0">
+      <button type="button" id="refAlertOkBtn" class="btn" onclick="window.closeDuplicateRefPopup()" style="background:#dc2626">OK, Change Number</button>
+    </div>
+  </section>
+</div>
+
 <script>
 window.$ = id => document.getElementById(id);
 window.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -251,7 +269,41 @@ window.openModal = (title, html, subtitle = 'Fill in the details below and save'
 };
 window.closeForm = () => $('modal').classList.add('hidden');
 $('closeModal').onclick = window.closeForm;
+window._refPopupFocusTarget = null;
+window.showDuplicateRefPopup = (message, detail = '', focusInput = null) => {
+  const popup = $('refAlertPopup');
+  if (!popup) {
+    alert(message || 'This Transaction Reference number is already used. Please change it.');
+    return;
+  }
+  $('refAlertMessage').textContent = message || 'This Transaction Reference number is already used. Please change it.';
+  const detailEl = $('refAlertDetail');
+  if (detail) {
+    detailEl.textContent = detail;
+    detailEl.classList.remove('hidden');
+  } else {
+    detailEl.textContent = '';
+    detailEl.classList.add('hidden');
+  }
+  window._refPopupFocusTarget = focusInput;
+  popup.classList.remove('hidden');
+  setTimeout(() => $('refAlertOkBtn')?.focus(), 40);
+};
+window.closeDuplicateRefPopup = () => {
+  const popup = $('refAlertPopup');
+  if (popup) popup.classList.add('hidden');
+  const target = window._refPopupFocusTarget;
+  window._refPopupFocusTarget = null;
+  if (target && typeof target.focus === 'function') {
+    target.focus();
+    if (typeof target.select === 'function') target.select();
+  }
+};
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('refAlertPopup') && !$('refAlertPopup').classList.contains('hidden')) {
+    window.closeDuplicateRefPopup();
+    return;
+  }
   if (e.key === 'Escape' && !$('modal').classList.contains('hidden')) window.closeForm();
 });
 window.TABLE_PAGES = {};
@@ -409,6 +461,12 @@ function bindGlobalSearch(inputId, resultsId) {
 }
 bindGlobalSearch('globalSearchInput', 'globalSearchResults');
 bindGlobalSearch('mobileSearchInput', 'mobileSearchResults');
+@if(session('duplicate_ref_popup'))
+document.addEventListener('DOMContentLoaded', () => {
+  const popupData = @json(session('duplicate_ref_popup'));
+  window.showDuplicateRefPopup(popupData?.message, popupData?.detail || '');
+});
+@endif
 </script>
 @stack('scripts')
 </body>

@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\GstRule;
 use App\Models\Invoice;
 use App\Models\Lead;
+use App\Models\Payment;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorTransaction;
@@ -1084,5 +1085,112 @@ class CrmWorkflowTest extends TestCase
         $employee = User::factory()->create(['role' => 'employee']);
         $this->actingAs($employee)->get('/profit-loss')->assertForbidden();
         $this->actingAs($employee)->get('/profit-loss/pdf')->assertForbidden();
+    }
+
+    public function test_transaction_reference_must_be_unique_across_payments_vendors_and_expenses(): void
+    {
+        $customer = Customer::create([
+            'full_name' => 'Rohan Mehta',
+            'phone' => '9811122334',
+        ]);
+
+        $booking = Booking::create([
+            'customer_id' => $customer->id,
+            'booking_reference' => 'PH-UNIQ-1',
+            'booking_date' => '2026-12-18',
+            'package_description' => 'Dubai Tour',
+            'total_amount' => 100000,
+            'discount' => 0,
+            'final_amount' => 100000,
+            'balance_amount' => 100000,
+            'booking_status' => 'Confirmed',
+        ]);
+
+        $vendor = Vendor::create([
+            'vendor_name' => 'Dubai DMC Partners',
+            'phone' => '9822233445',
+        ]);
+
+        // First payment with UTR-UNIQ-100 succeeds
+        $this->actingAs($this->user)->post('/payments', [
+            'booking_id' => $booking->id,
+            'payment_date' => '2026-12-18',
+            'amount' => 25000,
+            'payment_method' => 'UPI',
+            'transaction_reference' => 'UTR-UNIQ-100',
+        ])->assertRedirect('/payments');
+
+        $payment = Payment::where('transaction_reference', 'UTR-UNIQ-100')->firstOrFail();
+
+        // Live API check catches duplicate (case-insensitive) and ignores own ID on edit
+        $this->actingAs($this->user)
+            ->getJson('/check-transaction-reference?reference=utr-uniq-100&ignore_type=payment')
+            ->assertOk()
+            ->assertJson(['duplicate' => true]);
+
+        $this->actingAs($this->user)
+            ->getJson("/check-transaction-reference?reference=UTR-UNIQ-100&ignore_type=payment&ignore_id={$payment->id}")
+            ->assertOk()
+            ->assertJson(['duplicate' => false]);
+
+        // Duplicate payment with same reference (trimmed / different case) is rejected
+        $this->actingAs($this->user)->post('/payments', [
+            'booking_id' => $booking->id,
+            'payment_date' => '2026-12-18',
+            'amount' => 10000,
+            'payment_method' => 'UPI',
+            'transaction_reference' => '  utr-uniq-100  ',
+        ])->assertSessionHasErrors('transaction_reference')
+            ->assertSessionHas('duplicate_ref_popup');
+
+        // Duplicate reference across Vendor Transactions is rejected
+        $this->actingAs($this->user)->post('/vendor-transactions', [
+            'vendor_id' => $vendor->id,
+            'booking_id' => $booking->id,
+            'transaction_type' => 'Payment to Vendor',
+            'transaction_date' => '2026-12-18',
+            'amount' => 15000,
+            'payment_method' => 'Bank Transfer',
+            'reference' => 'UTR-UNIQ-100',
+        ])->assertSessionHasErrors('reference')
+            ->assertSessionHas('duplicate_ref_popup');
+
+        // Duplicate reference across Expenses is rejected
+        $this->actingAs($this->user)->post('/expenses', [
+            'booking_id' => $booking->id,
+            'expense_date' => '2026-12-18',
+            'category' => 'Transfer',
+            'description' => 'Cab payment',
+            'amount' => 2500,
+            'payment_method' => 'UPI',
+            'reference' => 'utr-uniq-100',
+        ])->assertSessionHasErrors('reference')
+            ->assertSessionHas('duplicate_ref_popup');
+
+        // Updating the original payment keeping its own reference succeeds
+        $this->actingAs($this->user)->put("/payments/{$payment->id}", [
+            'booking_id' => $booking->id,
+            'payment_date' => '2026-12-18',
+            'amount' => 30000,
+            'payment_method' => 'UPI',
+            'transaction_reference' => 'UTR-UNIQ-100',
+        ])->assertRedirect('/payments');
+
+        // Saving blank/empty reference multiple times still works (Cash payments without ref)
+        $this->actingAs($this->user)->post('/payments', [
+            'booking_id' => $booking->id,
+            'payment_date' => '2026-12-18',
+            'amount' => 5000,
+            'payment_method' => 'Cash',
+            'transaction_reference' => '',
+        ])->assertRedirect('/payments');
+
+        $this->actingAs($this->user)->post('/payments', [
+            'booking_id' => $booking->id,
+            'payment_date' => '2026-12-18',
+            'amount' => 5000,
+            'payment_method' => 'Cash',
+            'transaction_reference' => '',
+        ])->assertRedirect('/payments');
     }
 }

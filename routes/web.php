@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('packages', PackageController::class)->only(['index', 'store', 'update']);
     Route::patch('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status');
     Route::resource('bookings', BookingController::class)->only(['index', 'store', 'update']);
+    Route::get('/check-transaction-reference', [PaymentController::class, 'checkTransactionReference'])->name('transaction-reference.check');
     Route::resource('payments', PaymentController::class)->only(['index', 'store', 'update']);
 
     Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');

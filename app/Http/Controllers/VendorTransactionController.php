@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Vendor;
 use App\Models\VendorTransaction;
+use App\Support\TransactionReferenceChecker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -46,7 +47,7 @@ class VendorTransactionController extends Controller
 
     public function update(Request $request, VendorTransaction $vendorTransaction): RedirectResponse
     {
-        $vendorTransaction->update($this->validated($request));
+        $vendorTransaction->update($this->validated($request, $vendorTransaction));
 
         return redirect()->to($request->input('_redirect') ?: route('vendor-transactions.index'))
             ->with('success', 'Vendor transaction updated.');
@@ -60,7 +61,7 @@ class VendorTransactionController extends Controller
             ->with('success', 'Vendor transaction deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?VendorTransaction $ignoreTransaction = null): array
     {
         $rules = [
             'vendor_id' => ['required', 'exists:vendors,id'],
@@ -77,8 +78,18 @@ class VendorTransactionController extends Controller
             $rules['booking_id'] = ['required', 'exists:bookings,id'];
         }
 
-        return $request->validate($rules, [
+        $data = $request->validate($rules, [
             'booking_id.required' => 'Please select the related booking for this vendor payment',
         ]);
+
+        $data['reference'] = trim((string) ($data['reference'] ?? '')) ?: null;
+        TransactionReferenceChecker::assertUnique(
+            $data['reference'],
+            'reference',
+            'vendor_transaction',
+            $ignoreTransaction?->id ? (string) $ignoreTransaction->id : null,
+        );
+
+        return $data;
     }
 }

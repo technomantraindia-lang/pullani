@@ -14,6 +14,7 @@ $modalGstEnabled = (bool) ($modalTaxSetting?->gst_enabled ?? false);
 @endphp
 <script>
 window.CRM_CSRF = @json($csrf);
+window.CRM_CHECK_REF_URL = @json(route('transaction-reference.check'));
 window.CRM_LOOKUPS = {
   customers: @json($modalCustomers),
   packages: @json($modalPackages),
@@ -266,6 +267,108 @@ window.openForm = (t, record = null, redirectUrl = '') => {
     </div>
   </form>`;
   window.openModal(title, body, d.subtitle || 'Fill in the details below and save');
+
+  const refMap = {
+    payments: { inputId: 'f_transaction_reference', ignoreType: 'payment' },
+    vendor_transactions: { inputId: 'f_reference', ignoreType: 'vendor_transaction' },
+    expenses: { inputId: 'f_reference', ignoreType: 'expense' }
+  };
+  const refCfg = refMap[t];
+  if (refCfg) {
+    const form = $('recordForm');
+    const refInput = $(refCfg.inputId);
+    const msgEl = $('formMsg');
+    if (form && refInput) {
+      let checkTimer = null;
+      let lastPopupKey = '';
+      let isDuplicate = false;
+      let lastDetail = '';
+      let lastCheckedKey = '';
+
+      const setDupState = (dup, msg = '', detail = '', openPopup = false, key = '') => {
+        isDuplicate = dup;
+        lastDetail = detail;
+        refInput.style.borderColor = dup ? '#dc2626' : '';
+        refInput.style.background = dup ? '#fef2f2' : '';
+        if (msgEl) {
+          msgEl.innerHTML = dup
+            ? `<div class="msg err">${esc(msg)}${detail ? ' <small style="display:block;margin-top:3px;opacity:.9">' + esc(detail) + '</small>' : ''}</div>`
+            : '';
+        }
+        if (dup && openPopup && key !== lastPopupKey) {
+          lastPopupKey = key;
+          window.showDuplicateRefPopup(msg, detail, refInput);
+        }
+        if (!dup) {
+          lastPopupKey = '';
+        }
+      };
+
+      const checkRef = async (openPopupOnDup = true) => {
+        const val = (refInput.value || '').trim();
+        if (!val) {
+          lastCheckedKey = '';
+          setDupState(false);
+          return false;
+        }
+        const key = val.toLowerCase();
+        const url = `${window.CRM_CHECK_REF_URL}?reference=${encodeURIComponent(val)}&ignore_type=${encodeURIComponent(refCfg.ignoreType)}&ignore_id=${encodeURIComponent(r?.id || '')}`;
+        try {
+          const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+          const data = await res.json();
+          lastCheckedKey = key;
+          if ((refInput.value || '').trim().toLowerCase() !== key) return false;
+          if (data.duplicate) {
+            setDupState(true, data.message || 'This Transaction Reference number is already used. Please change it.', data.detail || '', openPopupOnDup, key);
+            return true;
+          }
+          setDupState(false);
+          return false;
+        } catch (err) {
+          return false;
+        }
+      };
+
+      refInput.addEventListener('input', () => {
+        clearTimeout(checkTimer);
+        lastCheckedKey = '';
+        const val = (refInput.value || '').trim();
+        if (!val) { setDupState(false); return; }
+        checkTimer = setTimeout(() => { checkRef(true); }, 450);
+      });
+
+      refInput.addEventListener('change', () => {
+        clearTimeout(checkTimer);
+        checkRef(true);
+      });
+
+      form.addEventListener('submit', async e => {
+        if (form.dataset.refVerified === '1') return;
+        const val = (refInput.value || '').trim();
+        if (!val) return;
+        e.preventDefault();
+        clearTimeout(checkTimer);
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        const key = val.toLowerCase();
+        const dup = (lastCheckedKey === key && isDuplicate)
+          ? true
+          : await checkRef(false);
+        if (submitBtn) submitBtn.disabled = false;
+        if (dup) {
+          lastPopupKey = key;
+          window.showDuplicateRefPopup(
+            'This Transaction Reference number is already used. Please change it.',
+            lastDetail,
+            refInput
+          );
+          return;
+        }
+        form.dataset.refVerified = '1';
+        form.submit();
+      });
+    }
+  }
 };
 
 window.openVendorPaymentForm = (redirectUrl = '') => {

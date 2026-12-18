@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Support\TransactionReferenceChecker;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -31,10 +33,25 @@ class PaymentController extends Controller
             ->with('success', 'Payment recorded.');
     }
 
+    public function checkTransactionReference(Request $request): JsonResponse
+    {
+        $reference = trim((string) $request->query('reference', ''));
+        $ignoreType = $request->query('ignore_type') ? (string) $request->query('ignore_type') : null;
+        $ignoreId = $request->query('ignore_id') ? trim((string) $request->query('ignore_id')) : null;
+
+        $duplicate = TransactionReferenceChecker::findDuplicate($reference, $ignoreType, $ignoreId);
+
+        return response()->json([
+            'duplicate' => $duplicate !== null,
+            'message' => $duplicate ? TransactionReferenceChecker::DUPLICATE_MESSAGE : '',
+            'detail' => $duplicate['detail'] ?? null,
+        ]);
+    }
+
     public function update(Request $request, Payment $payment): RedirectResponse
     {
         $oldBooking = $payment->booking;
-        $data = $this->validated($request);
+        $data = $this->validated($request, $payment);
         $booking = Booking::findOrFail($data['booking_id']);
         $data['customer_id'] = $booking->customer_id;
 
@@ -54,9 +71,9 @@ class PaymentController extends Controller
         return redirect()->route('payments.index')->with('success', 'Payment deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Payment $ignorePayment = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'booking_id' => ['required', 'exists:bookings,id'],
             'payment_date' => ['required', 'date'],
             'amount' => ['required', 'numeric', 'min:0'],
@@ -64,5 +81,15 @@ class PaymentController extends Controller
             'transaction_reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
         ]);
+
+        $data['transaction_reference'] = trim((string) ($data['transaction_reference'] ?? '')) ?: null;
+        TransactionReferenceChecker::assertUnique(
+            $data['transaction_reference'],
+            'transaction_reference',
+            'payment',
+            $ignorePayment?->id ? (string) $ignorePayment->id : null,
+        );
+
+        return $data;
     }
 }

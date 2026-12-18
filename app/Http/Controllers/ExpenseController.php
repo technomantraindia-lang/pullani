@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Expense;
+use App\Support\TransactionReferenceChecker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,7 +30,7 @@ class ExpenseController extends Controller
 
     public function update(Request $request, Expense $expense): RedirectResponse
     {
-        $expense->update($this->validated($request));
+        $expense->update($this->validated($request, $expense));
 
         return redirect()->route('expenses.index')->with('success', 'Expense updated.');
     }
@@ -41,7 +42,7 @@ class ExpenseController extends Controller
         return redirect()->route('expenses.index')->with('success', 'Expense deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Expense $ignoreExpense = null): array
     {
         $data = $request->validate([
             'booking_id' => ['nullable', 'exists:bookings,id'],
@@ -55,6 +56,13 @@ class ExpenseController extends Controller
         ]);
 
         $data['booking_id'] = ($data['booking_id'] ?? null) ?: null;
+        $data['reference'] = trim((string) ($data['reference'] ?? '')) ?: null;
+        TransactionReferenceChecker::assertUnique(
+            $data['reference'],
+            'reference',
+            'expense',
+            $ignoreExpense?->id ? (string) $ignoreExpense->id : null,
+        );
 
         return $data;
     }
